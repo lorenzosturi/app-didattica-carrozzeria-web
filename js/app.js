@@ -1,5 +1,5 @@
 /* ===== AVVIO ===== */
 (function(){
   LAB.buildShell();
-  LAB.showMap();
+  LAB.isInside() ? LAB.showMap() : LAB.showEntrance();
 })();

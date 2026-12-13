@@ -14,6 +14,8 @@
     carteggiatura:'M3 10h18v5H3zM7 10V7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3M4 19h2M9 19h2M14 19h2M19 19h1',
     incartamento:'M10 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16zM10 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM14 19l7 1v-7l-3-1',
     verniciatura:'M4 6h11v6H4zM15 7h3v4h-3M9 12l-2 9h4l2-9M7 6V3h5v3M20 6l2-1M20 9h2M20 12l2 1',
+    scarica:'M12 4v11M7 11l5 5 5-5M5 20h14',
+    uscita:'M10 4H5v16h5M14 8l5 4-5 4M19 12H9',
     moneta:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM15 9.5a3.5 3.5 0 1 0 0 5M7 11h5M7 13h5',
     utente:'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM4 21c1-4 4-6 8-6s7 2 8 6',
     quiz:'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 2 5 4 5M16 6h4c0 3-2 5-4 5M12 13v4M8 21h8M9 17h6v4H9z',

@@ -81,7 +81,7 @@
     /* ---- DOM ---- */
     root.innerHTML =
       '<div class="ex">'+
-        '<div class="card"><h3>FASI</h3><ul class="steps" id="steps"></ul></div>'+
+        '<div class="card"><h3>PASSI</h3><ul class="steps" id="steps"></ul></div>'+
         '<div>'+
           '<div id="guide"></div>'+
           '<div class="stagebox"><canvas id="cv" width="'+W+'" height="'+H+'"></canvas><div class="hud" id="hud"></div><div id="ovl"></div></div>'+
@@ -206,7 +206,7 @@
     }
     function guideLezione(){
       const ph = PH[ST.phase], req = reqDpi(ph.kind);
-      let h = '<div class="guide"><h4>FASE '+(ST.phase+1)+' DI 11: '+ph.t+'</h4><p>'+ph.txt+'</p>';
+      let h = '<div class="guide"><h4>PASSO '+(ST.phase+1)+' DI 11: '+ph.t+'</h4><p>'+ph.txt+'</p>';
       if(ph.tips.length) h += '<p>'+ph.tips.map(t=>'▸ '+t).join('<br>')+'</p>';
       if(ph.kind!=='none'){
         h += '<div class="chips">'+req.map(id=>{ const d = LAB.dpiById(id), ok = LAB.state.dpi.has(id);
@@ -222,7 +222,7 @@
       const verifica = LAB.state.mode==='verifica';
       $('#steps').innerHTML = PH.slice(0,11).map((p,i)=>{
         const cls = i<ST.phase ? 'done' : i===ST.phase ? 'cur' : '';
-        const name = (!verifica || i<ST.phase) ? p.t : (i===ST.phase ? 'FASE IN CORSO' : '???');
+        const name = (!verifica || i<ST.phase) ? p.t : (i===ST.phase ? 'PASSO IN CORSO' : '???');
         return '<li class="'+cls+'"><span class="b">'+(i<ST.phase?'✓':(i+1))+'</span><span>'+name+'</span></li>';
       }).join('');
     }
@@ -241,7 +241,7 @@
       h += '<h5>STUCCO</h5><div class="row">'+tb('mix','BANCO STUCCO (DOSA E MESCOLA)',false,'full')+'</div>';
       h += '<h5>SPATOLE</h5><div class="row">'+tb('sz:S','PICCOLA RIGIDA',T==='spatula'&&ST.size==='S')+tb('sz:M','MEDIA FLESSIBILE',T==='spatula'&&ST.size==='M')+tb('sz:L','GRANDE FLESSIBILE',T==='spatula'&&ST.size==='L','full')+'</div>';
       h += '<h5>ESSICCAZIONE E CONTROLLO</h5><div class="row">'+tb('cure:aria','ARIA AMBIENTE',ST.cure&&ST.cure.m==='aria')+tb('cure:ir','LAMPADA IR',ST.cure&&ST.cure.m==='ir')+tb('test','TEST INDURIMENTO',false,'full')+tb('spia','APPLICA SPIA',false,'full')+'</div>';
-      h += '<h5>AZIONI</h5><div class="row">'+tb('confirm','✔ CONFERMA FASE',false,'full go');
+      h += '<h5>AZIONI</h5><div class="row">'+tb('confirm','✔ CONFERMA PASSO',false,'full go');
       if(ST.phase>=8 && ST.phase<=10) h += tb('ristucca','↺ RISTUCCA (ZONA BASSA)',false,'full warn');
       h += tb('reset','RICOMINCIA',false,'full')+'</div>';
       if(LAB.state.mode==='lezione') h += '<div class="prog" id="prog"></div>';
@@ -275,7 +275,7 @@
 
     /* ================== GATE (controlli all'inizio di ogni lavorazione) ================== */
     function orderErr(kind, phase){
-      const why = (ORDER_WHY[kind]&&ORDER_WHY[kind][phase]) || 'QUESTA OPERAZIONE NON VA FATTA IN QUESTA FASE';
+      const why = (ORDER_WHY[kind]&&ORDER_WHY[kind][phase]) || 'QUESTA OPERAZIONE NON VA FATTA IN QUESTO PASSO';
       const hint = LAB.state.mode==='lezione' ? '<br>'+G('ORA:')+' '+PH[phase].t : '';
       err('ORDINE','ORDINE ERRATO', why+hint, 'ord:'+kind+':'+phase);
     }
@@ -709,7 +709,7 @@
       }
       LAB.recordResult({station:SID, kind:'esercitazione', score:v?sc:'', errors:errs.length});
       h += LAB.coins.exercise(errs.length, SID);
-      LAB.modal(h,[{label:'RIPETI', cls:'blue', fn:restartAll},{label:'VEDI REGISTRO ERRORI', fn:()=>LAB.toggleDrawer(true)},{label:'TORNA ALLA MAPPA', cls:'green', fn:()=>LAB.showMap()}]);
+      LAB.path.completeExercise(SID, h);
     }
     function restartAll(){ LAB.emit('restart'); }
 

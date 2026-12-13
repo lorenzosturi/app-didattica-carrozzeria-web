@@ -12,7 +12,7 @@
     const SID = cfg.id, ST = {phase:0, tool:null, alive:true, fx:{}};
     const steps = cfg.steps.map(s=> s.kind==='choice' ? Object.assign({}, s, {opts:shuffle(s.opts)}) : s);
     const PEN = Object.assign({DPI:5, ORDINE:8, ATTREZZO:6, SCELTA:6}, cfg.pen||{});
-    root.innerHTML = '<div class="ex"><div class="card"><h3>FASI</h3><ul class="steps" id="steps"></ul></div>'+
+    root.innerHTML = '<div class="ex"><div class="card"><h3>PASSI</h3><ul class="steps" id="steps"></ul></div>'+
       '<div><div id="guide"></div><div class="stagebox photo"><svg id="scene" viewBox="60 380 1440 1080" style="display:block;width:100%;height:auto;background:#222"></svg>'+
       '<div class="hud"><div class="pill" id="zname">TOCCA UNA PARTE DELLA PORTIERA</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
       '<div class="card pal" id="pal"></div></div>';
@@ -105,16 +105,16 @@
       if(!ST.tool){ fb('info','SCEGLI PRIMA UN '+B('ATTREZZO')+' NELL\'ELENCO.'); return; }
       if(z!==s.zone){
         const later = steps.findIndex((x,i)=>i>ST.phase && x.kind==='zone' && x.zone===z);
-        if(later>=0) err('ORDINE','ORDINE ERRATO','SEGUI LA SEQUENZA: ADESSO TOCCA A '+B(s.t)+'. '+R('NON SALTARE FASI')+'.','ord:'+z+':'+ST.phase);
+        if(later>=0) err('ORDINE','ORDINE ERRATO','SEGUI LA SEQUENZA: ADESSO TOCCA A '+B(s.t)+'. '+R('NON SALTARE PASSI')+'.','ord:'+z+':'+ST.phase);
         else fb('info','QUESTA PARTE NON SERVE ORA: ADESSO TOCCA A '+B(s.t)+'.');
         return;
       }
       if(!s.ok.includes(ST.tool)){
-        err('ATTREZZO','ATTREZZO NON ADATTO: '+cfg.tools[ST.tool].l, (s.wrong&&s.wrong[ST.tool]) || s.wrongDefault || ('PER QUESTA FASE SERVE: '+B(s.ok.map(k=>cfg.tools[k].l).join(' / ')))+'.', 'att:'+ST.phase+':'+ST.tool);
+        err('ATTREZZO','ATTREZZO NON ADATTO: '+cfg.tools[ST.tool].l, (s.wrong&&s.wrong[ST.tool]) || s.wrongDefault || ('PER QUESTO PASSO SERVE: '+B(s.ok.map(k=>cfg.tools[k].l).join(' / ')))+'.', 'att:'+ST.phase+':'+ST.tool);
         return;
       }
       applyFx(Object.assign({flash:z}, s.fx||{}));
-      next(s.okMsg || ('BENE: FASE '+B(s.t)+' COMPLETATA.'));
+      next(s.okMsg || ('BENE: PASSO '+B(s.t)+' COMPLETATO.'));
     }
     function choose(k){
       if(ST.phase>=steps.length) return;
@@ -122,7 +122,7 @@
       if(!dpiGate()) return;
       const o = s.opts[k];
       if(o.ok){ applyFx(s.fx); next(s.okMsg || ('ESATTO: '+(o.msg||''))); }
-      else err('SCELTA','SCELTA ERRATA', o.msg || 'NON È LA SCELTA GIUSTA PER QUESTA FASE.', 'sc:'+ST.phase+':'+k);
+      else err('SCELTA','SCELTA ERRATA', o.msg || 'NON È LA SCELTA GIUSTA PER QUESTO PASSO.', 'sc:'+ST.phase+':'+k);
     }
 
     /* ---- UI ---- */
@@ -130,7 +130,7 @@
       const ver = LAB.state.mode==='verifica';
       $('#steps').innerHTML = steps.map((p,i)=>{
         const cls = i<ST.phase ? 'done' : i===ST.phase ? 'cur' : '';
-        const name = (!ver || i<ST.phase) ? p.t : (i===ST.phase ? 'FASE IN CORSO' : '???');
+        const name = (!ver || i<ST.phase) ? p.t : (i===ST.phase ? 'PASSO IN CORSO' : '???');
         return '<li class="'+cls+'"><span class="b">'+(i<ST.phase?'✓':(i+1))+'</span><span>'+name+'</span></li>';
       }).join('');
     }
@@ -138,7 +138,7 @@
       if(LAB.state.mode!=='lezione'){ $('#guide').innerHTML = '<div class="guide exam"><h4>MODALITÀ VERIFICA</h4><p>NESSUN SUGGERIMENTO: SCEGLI TU DPI, ATTREZZI E SEQUENZA. OGNI ERRORE TOGLIE PUNTI.</p></div>'; return; }
       if(ST.phase>=steps.length){ $('#guide').innerHTML = ''; return; }
       const p = steps[ST.phase], req = reqDpi();
-      $('#guide').innerHTML = '<div class="guide"><h4>FASE '+(ST.phase+1)+' DI '+steps.length+': '+p.t+'</h4><p>'+p.txt+'</p>'+(p.tips&&p.tips.length?'<p>'+p.tips.map(x=>'▸ '+x).join('<br>')+'</p>':'')+
+      $('#guide').innerHTML = '<div class="guide"><h4>PASSO '+(ST.phase+1)+' DI '+steps.length+': '+p.t+'</h4><p>'+p.txt+'</p>'+(p.tips&&p.tips.length?'<p>'+p.tips.map(x=>'▸ '+x).join('<br>')+'</p>':'')+
         '<div class="chips">'+req.map(id=>{ const d = LAB.dpiById(id), ok = LAB.state.dpi.has(id); return '<span class="chip '+(ok?'ok':'ko')+'">'+(ok?'✔ ':'✖ ')+d.label+'</span>'; }).join('')+'</div></div>';
     }
     function renderPal(){
@@ -165,7 +165,7 @@
       }
       LAB.recordResult({station:SID, kind:'esercitazione', score:v?sc:'', errors:errs.length});
       h += LAB.coins.exercise(errs.length, SID);
-      LAB.modal(h,[{label:'RIPETI', cls:'blue', fn:()=>LAB.emit('restart')},{label:'VEDI REGISTRO ERRORI', fn:()=>LAB.toggleDrawer(true)},{label:'TORNA ALLA MAPPA', cls:'green', fn:()=>LAB.showMap()}]);
+      LAB.path.completeExercise(SID, h);
     }
 
     root.addEventListener('click', e=>{
@@ -176,7 +176,7 @@
     });
     const onDpi = ()=>renderGuide();
     LAB.on('dpi', onDpi);
-    fb('info','BENVENUTO ALLA PROVA TECNICA. INDOSSA I '+B('DPI')+' E SEGUI LE FASI.');
+    fb('info','BENVENUTO ALLA PROVA TECNICA. INDOSSA I '+B('DPI')+' E SEGUI I PASSI.');
     refresh(); renderAll();
     return { unmount(){ ST.alive = false; v3.unmount(); LAB.off('dpi', onDpi); LAB.setNeeded([]); } };
   };

@@ -67,7 +67,7 @@
 
   function mount(root){
     const ST = {phase:0, tool:null, done:{}, cleaned:false, pressed:false, sprayed:false, alive:true};
-    root.innerHTML = '<div class="ex"><div class="card"><h3>FASI</h3><ul class="steps" id="steps"></ul></div>'+
+    root.innerHTML = '<div class="ex"><div class="card"><h3>PASSI</h3><ul class="steps" id="steps"></ul></div>'+
       '<div><div id="guide"></div><div class="stagebox photo"><svg id="scene" viewBox="60 380 1440 1080" style="display:block;width:100%;height:auto;background:#222"></svg>'+
       '<div class="hud"><div class="pill" id="zname">TOCCA UNA PARTE DELL\'AUTO</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
       '<div class="card pal" id="pal"></div></div>';
@@ -170,7 +170,7 @@
       const Z = ZONES[z];
       if(!ST.tool){ fb('info','SCEGLI PRIMA UN '+B('ATTREZZO')+' NELL\'ELENCO.'); return; }
       if(!ST.cleaned){ err('ORDINE','ORDINE ERRATO','PRIMA DEL NASTRO SI '+B('SGRASSA')+': SU UN PANNELLO SPORCO L\'ADESIVO NON TIENE E LA VERNICE ENTRA SOTTO IL BORDO.','ordine:pulizia'); return; }
-      if(ST.phase>=5){ fb('info','LA MASCHERATURA È COMPLETA: ADESSO '+(ST.phase===5?'PRESSA I BORDI E FAI IL CONTROLLO FINALE':'PROSEGUI CON LA FASE IN CORSO')+'.'); return; }
+      if(ST.phase>=5){ fb('info','LA MASCHERATURA È COMPLETA: ADESSO '+(ST.phase===5?'PRESSA I BORDI E FAI IL CONTROLLO FINALE':'PROSEGUI CON IL PASSO IN CORSO')+'.'); return; }
       if(ST.done[z]){ fb('info',B(Z.n)+' È GIÀ MASCHERATA.'); return; }
       if(Z.ph>ST.phase){
         err('ORDINE','ORDINE ERRATO','SEGUI LA SEQUENZA: PRIMA '+B(PH[ST.phase].t)+'. LE COPERTURE GRANDI SI FISSANO SUI BORDI GIÀ NASTRATI.','ordine:'+z);
@@ -239,21 +239,21 @@
       const verifica = LAB.state.mode==='verifica';
       $('#steps').innerHTML = PH.map((p,i)=>{
         const cls = i<ST.phase ? 'done' : i===ST.phase ? 'cur' : '';
-        const name = (!verifica || i<ST.phase) ? p.t : (i===ST.phase ? 'FASE IN CORSO' : '???');
+        const name = (!verifica || i<ST.phase) ? p.t : (i===ST.phase ? 'PASSO IN CORSO' : '???');
         return '<li class="'+cls+'"><span class="b">'+(i<ST.phase?'✓':(i+1))+'</span><span>'+name+'</span></li>';
       }).join('');
     }
     function renderGuide(){
       if(LAB.state.mode!=='lezione'){ $('#guide').innerHTML = '<div class="guide exam"><h4>MODALITÀ VERIFICA</h4><p>NESSUN SUGGERIMENTO: SCEGLI TU DPI, ATTREZZI E ORDINE. OGNI ERRORE TOGLIE PUNTI E VIENE REGISTRATO.</p></div>'; return; }
       const p = PH[Math.min(ST.phase,PH.length-1)], req = reqDpi();
-      $('#guide').innerHTML = '<div class="guide"><h4>FASE '+(Math.min(ST.phase,7)+1)+' DI 8: '+p.t+'</h4><p>'+p.txt+'</p><p>'+p.tips.map(t=>'▸ '+t).join('<br>')+'</p>'+
+      $('#guide').innerHTML = '<div class="guide"><h4>PASSO '+(Math.min(ST.phase,7)+1)+' DI 8: '+p.t+'</h4><p>'+p.txt+'</p><p>'+p.tips.map(t=>'▸ '+t).join('<br>')+'</p>'+
         '<div class="chips">'+req.map(id=>{ const d = LAB.dpiById(id), ok = LAB.state.dpi.has(id); return '<span class="chip '+(ok?'ok':'ko')+'">'+(ok?'✔ ':'✖ ')+d.label+'</span>'; }).join('')+'</div></div>';
     }
     function renderPal(){
       const tb = (a, l, on, cls) => '<button class="tbtn '+(cls||'')+(on?' on':'')+'" data-a="'+a+'">'+l+'</button>';
       let h = '<h3>ATTREZZI</h3><h5>PULIZIA</h5><div class="row">'+tb('clean:wet','SGRASSANTE + PANNO',false)+tb('clean:dry','PANNO ASCIUTTO',false)+tb('clean:air','SOFFIA CON ARIA',false,'full')+'</div>';
       h += '<h5>MATERIALI DI MASCHERATURA</h5><div class="row">'+Object.keys(TOOLS).map(k=>tb('tool:'+k, TOOLS[k].l+'<small style="display:block;font-size:11px">'+TOOLS[k].sub+'</small>', ST.tool===k, 'full')).join('')+'</div>';
-      h += '<h5>CONTROLLI E FASI</h5><div class="row">'+tb('press','PRESSA I BORDI'+(ST.pressed?' ✔':''),false,'full')+tb('check','CONTROLLO FINALE',false,'full')+tb('spray','ENTRA IN CABINA E VERNICIA',false,'full go')+'</div>';
+      h += '<h5>CONTROLLI E PASSI</h5><div class="row">'+tb('press','PRESSA I BORDI'+(ST.pressed?' ✔':''),false,'full')+tb('check','CONTROLLO FINALE',false,'full')+tb('spray','ENTRA IN CABINA E VERNICIA',false,'full go')+'</div>';
       h += '<h5>RIMOZIONE</h5><div class="row">'+
         tb('rem:wet','SUBITO, A VERNICE BAGNATA',false,'full')+
         tb('rem:ok','A VERNICE ASCIUTTA AL TATTO, PRIMA DEL FORNO, TIRANDO CON ANGOLO BASSO',false,'full')+
@@ -282,7 +282,7 @@
       }
       LAB.recordResult({station:SID, kind:'esercitazione', score:v?sc:'', errors:errs.length});
       h += LAB.coins.exercise(errs.length, SID);
-      LAB.modal(h,[{label:'RIPETI', cls:'blue', fn:()=>LAB.emit('restart')},{label:'VEDI REGISTRO ERRORI', fn:()=>LAB.toggleDrawer(true)},{label:'TORNA ALLA MAPPA', cls:'green', fn:()=>LAB.showMap()}]);
+      LAB.path.completeExercise(SID, h);
     }
 
     root.addEventListener('click', e=>{ const b = e.target.closest('[data-a]'); if(b) act(b.dataset.a); });

@@ -25,7 +25,7 @@
   LAB.scrollTop = function(){ window.scrollTo(0,0); const v = $('#view'); if(v) v.scrollTop = 0; };
   LAB.scrollToEl = function(el){
     if(!el) return;
-    if(window.innerWidth<=760) window.scrollTo({top:Math.max(0, el.getBoundingClientRect().top+window.scrollY-126), behavior:'smooth'});
+    if(window.innerWidth<=760) window.scrollTo({top:Math.max(0, el.getBoundingClientRect().top+window.scrollY-76), behavior:'smooth'});
     else el.scrollIntoView({block:'start'});
   };
   const isPhone = ()=> window.innerWidth<=760 || (window.innerHeight<=540 && window.matchMedia('(pointer:coarse)').matches);
@@ -35,8 +35,8 @@
     const app = $('#app');
     app.innerHTML = '';
     const hdr = LAB.el('div','hdr');
-    hdr.innerHTML = '<h1>LABORATORIO DI CARROZZERIA<small>DIDATTICA INTERATTIVA - CFP ENAIP MAGENTA</small></h1>';
-    const seg = LAB.el('div','seg'); seg.id='modeseg';
+    hdr.innerHTML = '<div class="brand"><h1>Laboratorio di Carrozzeria<small>Didattica interattiva · CFP ENAIP Magenta</small></h1></div>';
+    const seg = LAB.el('div','seg'); seg.id='modeseg'; seg.setAttribute('role','group'); seg.setAttribute('aria-label','Modalità');
     // l'insegnante apre l'app con ?modo=verifica: lo studente non può passare alla Lezione
     const locked = /[?&]modo=verifica\b/.test(location.search);
     if(locked) LAB.state.mode = 'verifica';
@@ -56,17 +56,18 @@
     const sb = LAB.el('button','hbtn namebtn'); sb.id='stbtn'; sb.innerHTML = LAB.icon('utente')+'<span></span>'; sb.lastChild.textContent = LAB.student||'INSERISCI IL TUO NOME';
     sb.onclick = ()=>LAB.askName();
     hdr.appendChild(sb);
-    const xb = LAB.el('button','hbtn exportbtn','<span class="full-lab">ESPORTA RISULTATI</span><span class="short-lab">ESPORTA</span>');
+    const xb = LAB.el('button','hbtn exportbtn',LAB.icon('scarica')+'<span class="full-lab">Esporta</span><span class="short-lab">CSV</span>');
+    xb.setAttribute('aria-label','Esporta risultati'); xb.title = 'Esporta risultati (CSV)';
     xb.onclick = ()=>{ if(!LAB.exportResults()) LAB.modal('<h2>NESSUN RISULTATO</h2><p>COMPLETA UNA PROVA O UN QUIZ: I RISULTATI SI SALVANO DA SOLI.</p>'); };
     hdr.appendChild(xb);
-    const lc = LAB.el('button','hbtn lcbtn','Aa'); lc.style.textTransform = 'none'; lc.title = 'MAIUSCOLE / minuscole (solo dove il testo lo permette: domande dei quiz)';
-    const setLc = on => { document.body.classList.toggle('lc', on); LAB.store.set('lab.lc', on); };
-    setLc(!!LAB.store.get('lab.lc', false));
-    lc.onclick = ()=>setLc(!document.body.classList.contains('lc'));
+    const lc = LAB.el('button','hbtn lcbtn','Aa'); lc.title = 'Testo tutto maiuscolo / normale'; lc.setAttribute('aria-label','Testo tutto maiuscolo');
+    const setCaps = on => { document.body.classList.toggle('caps', on); lc.setAttribute('aria-pressed', on); LAB.store.set('lab.caps', on); };
+    setCaps(!!LAB.store.get('lab.caps', false));
+    lc.onclick = ()=>setCaps(!document.body.classList.contains('caps'));
     hdr.appendChild(lc);
     const sc = LAB.el('div','score'); sc.id='score'; sc.style.display='none'; hdr.appendChild(sc);
     const eb = LAB.el('button','hbtn errbtn'); eb.id='errbtn'; eb.onclick=()=>LAB.toggleDrawer(true); hdr.appendChild(eb);
-    const endb = LAB.el('button','hbtn endbtn','TERMINA SESSIONE'); endb.id='endbtn';
+    const endb = LAB.el('button','hbtn endbtn', LAB.icon('uscita')+'<span>Termina sessione</span>'); endb.id='endbtn';
     endb.title = 'Chiude la sessione dello studente e torna alla schermata iniziale';
     endb.onclick = ()=>LAB.endSession();
     hdr.appendChild(endb);
@@ -82,6 +83,10 @@
 
     LAB.on('mode', refreshHeader); LAB.on('coins', onCoins); LAB.on('errors', refreshHeader); LAB.on('dpi', renderDpi);
     LAB.on('nav', refreshHeader);
+    const later = ()=>setTimeout(()=>{ if(LAB.state.view==='station' && LAB.state.refreshNow) LAB.state.refreshNow(); }, 0);
+    LAB.on('dpi', later);
+    document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#view .ex')) later(); });
+    LAB.on('mode', ()=>{ const p = $('#pathbox'); if(LAB.state.view==='map' && p) LAB.path.render(p); else later(); });
     LAB.on('restart', ()=>{ if(LAB.state.restartFn) LAB.state.restartFn(); });
     refreshHeader(); renderDpi();
     // appena terminata una sessione: si chiede subito il nome del prossimo studente
@@ -115,7 +120,7 @@
     const hasResults = LAB.store.get('lab.results', []).length>0;
     const finish = exported=>{
       LAB.stopCurrent(); LAB.clearSession();
-      try{ sessionStorage.setItem('lab.ended','1'); }catch(e){}
+      try{ sessionStorage.setItem('lab.ended','1'); sessionStorage.removeItem('lab.entered'); }catch(e){}   // il prossimo trova la porta chiusa
       setTimeout(()=>location.reload(), exported?700:0);   // lascia partire il download del CSV
     };
     const buttons = [{label:'ANNULLA'}];
@@ -148,6 +153,7 @@
     const st = LAB.state;
     document.querySelectorAll('#modeseg button').forEach(b=>{
       b.className = b.dataset.m===st.mode ? 'on '+st.mode : '';
+      b.setAttribute('aria-pressed', b.dataset.m===st.mode);
     });
     const sid = st.stationId, inSt = st.view==='station' && sid;
     const n = inSt ? LAB.runErrors(sid).length : 0;
@@ -164,7 +170,7 @@
     const bar = $('#dpibar'); if(!bar) return;
     const st = LAB.state, need = (st.mode==='lezione') ? (st.needed||[]) : [];
     const had = bar.contains(document.activeElement) && document.activeElement.dataset.dpi;
-    bar.innerHTML = '<span class="lab"><span class="full-lab">DPI OBBLIGATORI:</span><span class="short-lab">DPI →</span></span>';
+    bar.innerHTML = '<span class="lab"><span class="full-lab">DPI OBBLIGATORI:</span><span class="short-lab">DPI obbligatori</span></span>';
     LAB.DPI.forEach(d=>{
       const b = LAB.el('button','dpi'+(st.dpi.has(d.id)?' on':'')+(need.includes(d.id)?' need':''));
       b.innerHTML = '<span class="ic">'+LAB.icon(d.id)+'</span><span>'+d.label+'</span>';
@@ -174,14 +180,6 @@
     });
     bar.appendChild(LAB.el('span','cnt', st.dpi.size+'/'+LAB.DPI.length+' INDOSSATI'));
     if(had) bar.querySelector('[data-dpi="'+had+'"]').focus();
-    // su telefono la barra scorre in orizzontale: porta in vista il primo DPI obbligatorio mancante
-    const sig = need.join(',');
-    if(isPhone() && sig && sig!==renderDpi._sig){
-      const miss = need.find(id=>!st.dpi.has(id));
-      const el = miss && bar.querySelector('[data-dpi="'+miss+'"]');
-      if(el) setTimeout(()=>el.scrollIntoView({inline:'center', block:'nearest'}), 60);
-    }
-    renderDpi._sig = sig;
   }
 
   LAB.toggleDrawer = function(open){ $('#drawer').classList.toggle('open', open); document.body.classList.toggle('lock', open); if(open){ renderDrawer(); $('#drclose').focus(); } };
@@ -216,47 +214,79 @@
   };
 
   /* ---- Contenitore postazione con linguetta SCHEDA / ESERCITAZIONE ---- */
-  LAB.openStationView = function(id){
+  LAB.openStationView = function(id, tab){
     const def = LAB.stations[id], st = LAB.state;
     LAB.stopCurrent();
-    st.stationId = id; st.view = 'station'; st.exerciseActive = false; st.needed = [];
+    st.stationId = id; st.view = 'station'; st.exerciseActive = false; st.needed = []; st.lastStation = id; document.body.classList.remove('inex');
     const view = $('#view'); view.innerHTML = '';
     const box = LAB.el('div','station');
     const head = LAB.el('div','sthead');
-    const back = LAB.el('button','btn','<span aria-hidden="true">←</span> MAPPA DEL LABORATORIO'); back.onclick = ()=>LAB.showMap();
+    const back = LAB.el('button','btn back','<span aria-hidden="true">←</span> Torna al percorso'); back.onclick = ()=>LAB.showMap();
     head.appendChild(back);
-    head.appendChild(LAB.el('h2',null,'<span class="num">'+def.num+'.</span> '+def.name));
-    const tabs = LAB.el('div','tabs');
-    const tS = LAB.el('button','on','SCHEDA TECNICA'), tE = LAB.el('button',null,'ESERCITAZIONE');
+    const badge = LAB.el('span','badge'); head.appendChild(badge);
+    head.appendChild(LAB.el('h2',null,'<span class="num">FASE '+def.num+' DI 6</span> '+def.name));
+    const tabs = LAB.el('div','tabs'); tabs.setAttribute('role','group'); tabs.setAttribute('aria-label','Passi della fase');
+    const tS = LAB.el('button','on'), tE = LAB.el('button');
     const hasQuiz = !!(LAB.quizData && LAB.quizData[id]);
-    const tQ = LAB.el('button',null,LAB.icon('quiz')+'QUIZ');
+    const tQ = LAB.el('button');
     tabs.appendChild(tS); tabs.appendChild(tE); if(hasQuiz) tabs.appendChild(tQ);
     head.appendChild(tabs);
     box.appendChild(head);
+    const now = LAB.el('div'); box.appendChild(now);
     const content = LAB.el('div'); box.appendChild(content); view.appendChild(box);
-    const setTab = which => { [[tS,'s'],[tE,'e'],[tQ,'q']].forEach(([b,k])=>{ b.className = which===k?'on':''; b.setAttribute('aria-pressed', which===k); }); };
+    const setTab = which => { [[tS,'s'],[tE,'e'],[tQ,'q']].forEach(([b,k])=>{ b.className = which===k?'on':''; b.setAttribute('aria-pressed', which===k); which===k ? b.setAttribute('aria-current','step') : b.removeAttribute('aria-current'); }); current = which; document.body.classList.toggle('inex', which==='e'); };
+    let current = 's';
+
+    /* stato della fase, linguette e riquadro "Cosa fare ora" (il quiz ha il suo, in quiz.js) */
+    function refresh(){
+      if(st.stationId!==id || !content.isConnected) return;
+      const d = LAB.path.done(id), s = LAB.path.status(id);
+      badge.className = 'badge '+s; badge.textContent = {done:'✓ COMPLETATA', cur:'IN CORSO', todo:'DA FARE'}[s];
+      const step = (b, n, label, ok) => {
+        b.classList.toggle('ok', ok);
+        b.innerHTML = '<span class="dot" aria-hidden="true">'+(ok?'✓':n)+'</span><span>'+label+'</span>'+(ok?'<span class="sr"> (fatto)</span>':'');
+      };
+      step(tS, 1, 'Scheda', current!=='s' || d.ex || d.quiz); step(tE, 2, 'Esercitazione', d.ex); step(tQ, 3, 'Quiz', d.quiz);
+      now.hidden = current==='q';
+      if(current==='s'){
+        if(!d.ex) LAB.path.nowBox(now, 'Leggi la scheda qui sotto, poi fai l\'esercitazione.', 'INIZIA L\'ESERCITAZIONE', showEx);
+        else if(!d.quiz) LAB.path.nowBox(now, 'Esercitazione fatta. Per completare la fase manca il quiz.', 'FAI IL QUIZ', showQuiz);
+        else { const a = LAB.path.action(id); LAB.path.nowBox(now, 'Questa fase è completata.', a.label, a.fn); }
+      } else if(current==='e') exNow(d);
+    }
+    function exNow(d){
+      if(st.exFinished){ const a = LAB.path.action(id); LAB.path.nowBox(now, 'Esercitazione completata.', a.label, a.fn); return; }
+      const lez = st.mode==='lezione', miss = lez ? (st.needed||[]).filter(x=>!st.dpi.has(x)) : [];
+      const go = sel => () => LAB.scrollToEl(content.querySelector(sel));
+      const cur = content.querySelector('.steps li.cur span:last-child');
+      const step = cur && lez ? '<b>'+cur.textContent+'</b>: ' : '';
+      if(miss.length) LAB.path.nowBox(now, 'Indossa i DPI evidenziati nella barra: <b>'+miss.map(x=>LAB.dpiById(x).label).join(', ')+'</b>.', 'VAI AI DPI',
+        ()=>{ LAB.scrollToEl($('#dpibar')); const b = $('#dpibar [data-dpi="'+miss[0]+'"]'); if(b) b.focus({preventScroll:true}); });
+      else if(content.querySelector('.pal .optbtn')) LAB.path.nowBox(now, step+'rispondi alla domanda.', 'VAI ALLA DOMANDA', go('.pal h5'));
+      else LAB.path.nowBox(now, lez ? step+'scegli l\'attrezzo, poi lavora sul veicolo.' : 'Scegli DPI, attrezzo e operazione, poi lavora sul veicolo.', 'VAI AGLI ATTREZZI', go('.pal'));
+    }
+    st.refreshNow = refresh;
 
     function showScheda(){
       LAB.stopCurrent(); setTab('s'); st.exerciseActive = false; LAB.setNeeded([]);
-      content.innerHTML=''; content.appendChild(LAB.renderScheda(def)); LAB.emit('nav'); LAB.scrollTop();
+      content.innerHTML=''; content.appendChild(LAB.renderScheda(def)); LAB.emit('nav'); refresh(); LAB.scrollTop();
     }
     function showEx(){
       LAB.stopCurrent(); setTab('e'); content.innerHTML='';
-      st.exerciseActive = true;
+      st.exerciseActive = true; st.exFinished = false;
       LAB.newRun(id);
       st.current = def;
       def.mount(content, {});
-      LAB.emit('nav'); LAB.scrollTop();
+      LAB.emit('nav'); refresh(); LAB.scrollTop();
     }
     function showQuiz(){
       LAB.stopCurrent(); setTab('q'); st.exerciseActive = false; LAB.setNeeded([]); content.innerHTML='';
       st.quiz = LAB.mountQuiz(content, Object.assign({stationId:id}, LAB.quizData[id]));
-      LAB.emit('nav'); LAB.scrollTop();
+      LAB.emit('nav'); refresh(); LAB.scrollTop();
     }
     tS.onclick = showScheda; tE.onclick = showEx; tQ.onclick = showQuiz;
     st.restartFn = ()=>{ if(st.view==='station' && st.stationId===id && st.exerciseActive){ showEx(); } };
-    showScheda();
-    if(def.startOnQuiz && hasQuiz) showQuiz();
+    if(tab==='e') showEx(); else if(hasQuiz && (tab==='q' || def.startOnQuiz)) showQuiz(); else showScheda();
   };
 
   /* ferma esercitazione o quiz in corso */
@@ -271,7 +301,7 @@
 
   LAB.showMap = function(){
     const st = LAB.state;
-    LAB.stopCurrent(); st.view='map'; st.stationId=null; st.exerciseActive=false; st.needed=[];
+    LAB.stopCurrent(); document.body.classList.remove('inex'); st.view='map'; st.stationId=null; st.exerciseActive=false; st.needed=[];
     LAB.renderMap($('#view')); LAB.emit('nav'); LAB.emit('dpi'); LAB.scrollTop();
   };
 })();

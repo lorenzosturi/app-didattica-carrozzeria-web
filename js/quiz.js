@@ -31,6 +31,10 @@
       });
       h += '</div></div>';
       root.innerHTML = h;
+      const todo = Math.max(0, cfg.levels.findIndex(lv=>store.get(bestKey(lv))==null));
+      const now = LAB.el('div');
+      LAB.path.nowBox(now, 'Scegli un livello. Per completare la fase basta finirne uno (20 domande).', 'INIZIA IL LIVELLO '+(todo+1), ()=>start(todo));
+      root.querySelector('.qtitle').after(now);
       root.querySelectorAll('.qcard').forEach(btn=>btn.onclick = ()=>start(parseInt(btn.dataset.l,10)));
       if(LAB.scrollToEl) LAB.scrollToEl(root.querySelector('.quiz'));
     }
@@ -75,9 +79,9 @@
         const ok = q.opts[q.pick].ok;
         h += '<div class="qexp '+(ok?'ok':'ko')+'"><span class="ic">'+LAB.icon(ok?'ok':'err')+'</span><div><b class="'+(ok?'kg':'kr')+'">'+(ok?'ESATTO!':'NON PROPRIO.')+'</b> '+q.e+'</div></div>';
       }
-      h += '<div class="qnav">'+
+      h += '<div class="qnav"><span class="qtodo">COSA FARE ORA: '+(answered ? (last?'premi FINE QUIZ':'premi AVANTI') : 'tocca una risposta')+'</span>'+
         (run.i>0 && !lez ? '<button class="btn" id="qprev">← INDIETRO</button>' : '')+
-        (answered ? '<button class="btn '+(last?'green':'violet')+'" id="qnext">'+(last?'FINE QUIZ':'AVANTI →')+'</button>' :  '<span style="align-self:center;font-size:15px">SCEGLI UNA RISPOSTA</span>')+
+        (answered ? '<button class="btn '+(last?'green':'violet')+'" id="qnext">'+(last?'FINE QUIZ':'AVANTI →')+'</button>' :  '<button class="btn" disabled>SCEGLI UNA RISPOSTA</button>')+
         '</div></div>';
       root.innerHTML = h;
       root.querySelector('#qexit').onclick = levels;
@@ -110,12 +114,13 @@
       LAB.recordResult({station:cfg.stationId, kind:'quiz', level:run.li+1, score:score, of:n});
       const stars = score>=18?5:score>=15?4:score>=12?3:score>=9?2:score>=5?1:0;
       const msg = score>=18?['CAMPIONE DI '+stName+'!','kg']:score>=15?['OTTIMO LAVORO!','kg']:score>=12?['BRAVO, CI SEI QUASI','kb']:score>=9?['SUFFICIENTE: RIPASSA LA SCHEDA','kb']:['DA RIPETERE: RILEGGI LA SCHEDA TECNICA','kr'];
-      let h = '<div class="quiz qres"><div class="qtitle"><h3>RISULTATO: LIVELLO '+(run.li+1)+' - '+run.lv.name+'</h3></div>'+
+      let h = '<div class="quiz qres"><div class="success"><h2>'+LAB.path.successTitle(cfg.stationId,'QUIZ')+'</h2><div class="btns"></div></div>'+
+        '<div class="qtitle"><h3>RISULTATO: LIVELLO '+(run.li+1)+' - '+run.lv.name+'</h3></div>'+
         '<div class="qbox"><div class="big">'+score+'/'+n+'</div>'+
         '<div class="stars">'+[0,1,2,3,4].map(k=>LAB.icon('stella', k<stars?'full':'')).join('')+'</div>'+
         '<h2 class="'+msg[1]+'" style="margin:6px 0">'+msg[0]+'</h2>'+(rec?'<div class="qmodebadge lezione" style="display:inline-block">NUOVO RECORD!</div>':'')+'</div>'+
-        coinHtml+'<div class="qnav" style="justify-content:center"><button class="btn violet" id="qretry">↻ RIPROVA (RISPOSTE RIMESCOLATE)</button>'+
-        (run.li<cfg.levels.length-1?'<button class="btn green" id="qnextlv">LIVELLO SUCCESSIVO →</button>':'')+
+        coinHtml+'<div class="qnav" style="justify-content:center"><button class="btn" id="qretry">↻ RIPROVA (RISPOSTE RIMESCOLATE)</button>'+
+        (run.li<cfg.levels.length-1?'<button class="btn" id="qnextlv">LIVELLO SUCCESSIVO →</button>':'')+
         '<button class="btn" id="qlist">TUTTI I LIVELLI</button></div>';
       const wrong = run.qs.filter(q=>!q.opts[q.pick].ok);
       h += '<h3 style="margin:16px 0 4px" class="'+(wrong.length?'kr':'kg')+'">'+(wrong.length?'REVISIONE DEGLI ERRORI ('+wrong.length+')':'NESSUN ERRORE: PERFETTO!')+'</h3><div class="qrev">';
@@ -126,6 +131,8 @@
       });
       h += '</div></div>';
       root.innerHTML = h;
+      LAB.path.successButtons(cfg.stationId).forEach(x=>{ const b = LAB.el('button','btn '+(x.cls||''), x.label); b.onclick = x.fn; root.querySelector('.success .btns').appendChild(b); });
+      if(LAB.state.refreshNow) LAB.state.refreshNow();
       root.querySelector('#qretry').onclick = ()=>start(run.li);
       const nl = root.querySelector('#qnextlv'); if(nl) nl.onclick = ()=>start(run.li+1);
       root.querySelector('#qlist').onclick = levels;
