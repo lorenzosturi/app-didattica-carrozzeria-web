@@ -1,0 +1,208 @@
+/* ===== INTERFACCIA COMUNE: intestazione, barra DPI, registro errori, modali, scheda tecnica ===== */
+(function(){
+  const LAB = window.LAB;
+  const $ = (s,r)=> (r||document).querySelector(s);
+  LAB.$ = $;
+  LAB.el = function(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; };
+
+  /* ---- Modale generica (alert/confirm non funzionano nel frame) ---- */
+  LAB.modal = function(html, buttons){
+    const bg = LAB.el('div','modalbg'); const m = LAB.el('div','modal'); m.innerHTML = html;
+    const bar = LAB.el('div','btns');
+    (buttons||[{label:'OK', cls:'blue'}]).forEach(b=>{
+      const bt = LAB.el('button','btn '+(b.cls||''), b.label);
+      bt.onclick = ()=>{ bg.remove(); if(b.fn) b.fn(); };
+      bar.appendChild(bt);
+    });
+    m.appendChild(bar); m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); bg.appendChild(m); document.body.appendChild(bg);
+    bar.querySelector('button').focus(); return bg;
+  };
+
+  /* ---- Costruzione scheletro ---- */
+  LAB.buildShell = function(){
+    const app = $('#app');
+    app.innerHTML = '';
+    const hdr = LAB.el('div','hdr');
+    hdr.innerHTML = '<h1>LABORATORIO DI CARROZZERIA<small>DIDATTICA INTERATTIVA - CFP ENAIP MAGENTA</small></h1>';
+    const seg = LAB.el('div','seg'); seg.id='modeseg';
+    // l'insegnante apre l'app con ?modo=verifica: lo studente non può passare alla Lezione
+    const locked = /[?&]modo=verifica\b/.test(location.search);
+    if(locked) LAB.state.mode = 'verifica';
+    seg.innerHTML = (locked?'':'<button data-m="lezione">LEZIONE (GUIDATA)</button>')+'<button data-m="verifica">VERIFICA</button>';
+    seg.onclick = e=>{
+      const b = e.target.closest('button'); if(!b) return;
+      const m = b.dataset.m; if(m===LAB.state.mode) return;
+      const inEx = LAB.state.view==='station' && LAB.state.exerciseActive;
+      const inQuiz = !!(LAB.state.quiz && LAB.state.quiz.active && LAB.state.quiz.active());
+      if(inEx || inQuiz){
+        LAB.modal('<h2 class="kr">CAMBIARE MODALITÀ?</h2><p>CAMBIANDO MODALITÀ '+(inEx?'L\'ESERCITAZIONE IN CORSO':'IL QUIZ IN CORSO')+' <span class="kr">RICOMINCIA DA ZERO</span>.</p>',
+          [{label:'SÌ, CAMBIA', cls:'red', fn:()=>{ LAB.setMode(m); if(inEx) LAB.emit('restart'); }},{label:'ANNULLA'}]);
+      } else LAB.setMode(m);
+    };
+    hdr.appendChild(seg);
+    const cb = LAB.el('div','coinbadge'); cb.id='coinbadge'; hdr.appendChild(cb);
+    const sb = LAB.el('button','hbtn'); sb.id='stbtn'; sb.innerHTML = LAB.icon('utente')+'<span></span>'; sb.lastChild.textContent = LAB.student||'INSERISCI IL TUO NOME';
+    sb.onclick = ()=>{
+      const bg = LAB.modal('<h2>CHI SEI?</h2><p>IL NOME SERVE PER SALVARE MONETE, RECORD E RISULTATI DI OGNI STUDENTE. SALVANDO, LA PAGINA SI RICARICA.</p>'+
+        '<input id="stname" maxlength="40" autocomplete="off" aria-label="Nome studente">',
+        [{label:'SALVA', cls:'green', fn:()=>LAB.setStudent(bg.querySelector('#stname').value)},{label:'ANNULLA'}]);
+      const inp = bg.querySelector('#stname'); inp.value = LAB.student; inp.focus();
+    };
+    hdr.appendChild(sb);
+    const xb = LAB.el('button','hbtn','ESPORTA RISULTATI');
+    xb.onclick = ()=>{ if(!LAB.exportResults()) LAB.modal('<h2>NESSUN RISULTATO</h2><p>COMPLETA UNA PROVA O UN QUIZ: I RISULTATI SI SALVANO DA SOLI.</p>'); };
+    hdr.appendChild(xb);
+    const lc = LAB.el('button','hbtn','Aa'); lc.style.textTransform = 'none'; lc.title = 'MAIUSCOLE / minuscole (solo dove il testo lo permette: domande dei quiz)';
+    const setLc = on => { document.body.classList.toggle('lc', on); LAB.store.set('lab.lc', on); };
+    setLc(!!LAB.store.get('lab.lc', false));
+    lc.onclick = ()=>setLc(!document.body.classList.contains('lc'));
+    hdr.appendChild(lc);
+    const sc = LAB.el('div','score'); sc.id='score'; sc.style.display='none'; hdr.appendChild(sc);
+    const eb = LAB.el('button','hbtn'); eb.id='errbtn'; eb.onclick=()=>LAB.toggleDrawer(true); hdr.appendChild(eb);
+    app.appendChild(hdr);
+
+    const dpi = LAB.el('div','dpibar'); dpi.id='dpibar'; app.appendChild(dpi);
+    const view = LAB.el('div'); view.id='view'; app.appendChild(view);
+
+    const dr = LAB.el('div','drawer'); dr.id='drawer';
+    dr.innerHTML = '<header><h3>REGISTRO ERRORI</h3><button class="btn" id="drclose">CHIUDI</button></header><div class="body" id="drbody"></div>';
+    document.body.appendChild(dr);
+    $('#drclose').onclick = ()=>LAB.toggleDrawer(false);
+
+    LAB.on('mode', refreshHeader); LAB.on('coins', onCoins); LAB.on('errors', refreshHeader); LAB.on('dpi', renderDpi);
+    LAB.on('nav', refreshHeader);
+    LAB.on('restart', ()=>{ if(LAB.state.restartFn) LAB.state.restartFn(); });
+    refreshHeader(); renderDpi();
+  };
+
+  function onCoins(d){
+    refreshHeader();
+    if(!d) return;
+    const cb = document.getElementById('coinbadge'); if(!cb) return;
+    const f = document.createElement('div'); f.className = 'coinfloat '+(d>0?'up':'down'); f.textContent = (d>0?'+':'')+d;
+    cb.appendChild(f); setTimeout(()=>{ try{ f.remove(); }catch(e){} }, 1600);
+    cb.classList.remove('pop'); void cb.offsetWidth; cb.classList.add('pop');
+  }
+  function refreshHeader(){
+    const st = LAB.state;
+    document.querySelectorAll('#modeseg button').forEach(b=>{
+      b.className = b.dataset.m===st.mode ? 'on '+st.mode : '';
+    });
+    const sid = st.stationId, inSt = st.view==='station' && sid;
+    const n = inSt ? LAB.runErrors(sid).length : 0;
+    $('#errbtn').innerHTML = 'REGISTRO ERRORI'+(n?'<span class="n">'+n+'</span>':'');
+    const cbd = $('#coinbadge'); if(cbd){ let v = cbd.querySelector('.cv'); if(!v){ cbd.innerHTML = LAB.icon('moneta')+'<span class="cv"></span><span class="sr"> monete</span>'; v = cbd.querySelector('.cv'); } v.textContent = LAB.coins.total(); }
+    const sc = $('#score');
+    if(inSt && st.mode==='verifica'){
+      const v = LAB.score(sid); sc.style.display=''; sc.className='score'+(v<60?' low':''); sc.textContent='PUNTEGGIO: '+v+'/100';
+    } else sc.style.display='none';
+    renderDrawer();
+  }
+
+  function renderDpi(){
+    const bar = $('#dpibar'); if(!bar) return;
+    const st = LAB.state, need = (st.mode==='lezione') ? (st.needed||[]) : [];
+    const had = bar.contains(document.activeElement) && document.activeElement.dataset.dpi;
+    bar.innerHTML = '<span class="lab">DPI OBBLIGATORI:</span>';
+    LAB.DPI.forEach(d=>{
+      const b = LAB.el('button','dpi'+(st.dpi.has(d.id)?' on':'')+(need.includes(d.id)?' need':''));
+      b.innerHTML = '<span class="ic">'+LAB.icon(d.id)+'</span><span>'+d.label+'</span>';
+      b.onclick = ()=>LAB.toggleDpi(d.id);
+      b.title = d.why; b.setAttribute('aria-pressed', st.dpi.has(d.id)); b.dataset.dpi = d.id;
+      bar.appendChild(b);
+    });
+    bar.appendChild(LAB.el('span','cnt', st.dpi.size+'/'+LAB.DPI.length+' INDOSSATI'));
+    if(had) bar.querySelector('[data-dpi="'+had+'"]').focus();
+  }
+
+  LAB.toggleDrawer = function(open){ $('#drawer').classList.toggle('open', open); if(open){ renderDrawer(); $('#drclose').focus(); } };
+  document.addEventListener('keydown', e=>{ const d = $('#drawer'); if(e.key==='Escape' && d && d.classList.contains('open')){ LAB.toggleDrawer(false); $('#errbtn').focus(); } });
+  function renderDrawer(){
+    const body = $('#drbody'); if(!body) return;
+    const st = LAB.state, sid = st.stationId;
+    const list = sid ? LAB.runErrors(sid) : [];
+    if(!list.length){ body.innerHTML = '<p class="kg">NESSUN ERRORE REGISTRATO. OTTIMO!</p>'; return; }
+    body.innerHTML = list.slice().reverse().map(e=>
+      '<div class="erow"><span class="p">'+(e.penalty?'-'+e.penalty:(e.mode==='lezione'?'LEZIONE':'0'))+'</span><b class="kr">'+e.title+'</b>'+
+      '<div>'+e.msg+'</div><div class="m">'+new Date(e.t).toLocaleTimeString('it-IT')+'</div></div>').join('');
+  }
+
+  /* ---- Scheda tecnica (comune a tutte le postazioni) ---- */
+  LAB.renderScheda = function(def){
+    const s = def.scheda, root = LAB.el('div');
+    const li = a => a.map(x=>'<li>'+x+'</li>').join('');
+    let h = '<div class="grid2">';
+    h += '<div class="card"><h3>OBIETTIVI</h3><ul>'+li(s.obiettivi)+'</ul></div>';
+    h += '<div class="card green"><h3>SEQUENZA OPERATIVA</h3><ol>'+li(s.sequenza)+'</ol></div>';
+    h += '<div class="card"><h3>DPI OBBLIGATORI</h3><div class="chips">'+s.dpi.map(id=>{
+      const d=LAB.dpiById(id); return '<span class="chip">'+LAB.icon(d.id)+''+d.label+'</span>';}).join('')+'</div>'+
+      (s.dpiNote?'<p>'+s.dpiNote+'</p>':'')+'</div>';
+    h += '<div class="card"><h3>ATTREZZATURE E MATERIALI</h3><ul>'+li(s.attrezzi)+'</ul></div>';
+    h += '<div class="card red"><h3>ERRORI FREQUENTI</h3><ul>'+li(s.errori)+'</ul></div>';
+    (s.extra||[]).forEach(c=>{ h += '<div class="card '+(c.cls||'')+'"><h3>'+c.t+'</h3><ul>'+li(c.items)+'</ul></div>'; });
+    if(s.dati) h += '<div class="card"><h3>DATI TECNICI</h3><ul>'+li(s.dati)+'</ul></div>';
+    if(s.fonti) h += '<div class="card"><h3>FONTI</h3><div class="src">'+s.fonti+'</div></div>';
+    h += '</div>';
+    root.innerHTML = h; return root;
+  };
+
+  /* ---- Contenitore postazione con linguetta SCHEDA / ESERCITAZIONE ---- */
+  LAB.openStationView = function(id){
+    const def = LAB.stations[id], st = LAB.state;
+    LAB.stopCurrent();
+    st.stationId = id; st.view = 'station'; st.exerciseActive = false; st.needed = [];
+    const view = $('#view'); view.innerHTML = '';
+    const box = LAB.el('div','station');
+    const head = LAB.el('div','sthead');
+    const back = LAB.el('button','btn','<span aria-hidden="true">←</span> MAPPA DEL LABORATORIO'); back.onclick = ()=>LAB.showMap();
+    head.appendChild(back);
+    head.appendChild(LAB.el('h2',null,'<span class="num">'+def.num+'.</span> '+def.name));
+    const tabs = LAB.el('div','tabs');
+    const tS = LAB.el('button','on','SCHEDA TECNICA'), tE = LAB.el('button',null,'ESERCITAZIONE');
+    const hasQuiz = !!(LAB.quizData && LAB.quizData[id]);
+    const tQ = LAB.el('button',null,LAB.icon('quiz')+'QUIZ');
+    tabs.appendChild(tS); tabs.appendChild(tE); if(hasQuiz) tabs.appendChild(tQ);
+    head.appendChild(tabs);
+    box.appendChild(head);
+    const content = LAB.el('div'); box.appendChild(content); view.appendChild(box);
+    const setTab = which => { [[tS,'s'],[tE,'e'],[tQ,'q']].forEach(([b,k])=>{ b.className = which===k?'on':''; b.setAttribute('aria-pressed', which===k); }); };
+
+    function showScheda(){
+      LAB.stopCurrent(); setTab('s'); st.exerciseActive = false; LAB.setNeeded([]);
+      content.innerHTML=''; content.appendChild(LAB.renderScheda(def)); LAB.emit('nav');
+    }
+    function showEx(){
+      LAB.stopCurrent(); setTab('e'); content.innerHTML='';
+      st.exerciseActive = true;
+      LAB.newRun(id);
+      st.current = def;
+      def.mount(content, {});
+      LAB.emit('nav');
+    }
+    function showQuiz(){
+      LAB.stopCurrent(); setTab('q'); st.exerciseActive = false; LAB.setNeeded([]); content.innerHTML='';
+      st.quiz = LAB.mountQuiz(content, Object.assign({stationId:id}, LAB.quizData[id]));
+      LAB.emit('nav');
+    }
+    tS.onclick = showScheda; tE.onclick = showEx; tQ.onclick = showQuiz;
+    st.restartFn = ()=>{ if(st.view==='station' && st.stationId===id && st.exerciseActive){ showEx(); } };
+    showScheda();
+    if(def.startOnQuiz && hasQuiz) showQuiz();
+  };
+
+  /* ferma esercitazione o quiz in corso */
+  LAB.stopCurrent = function(){
+    const st = LAB.state;
+    if(LAB.viewer3d) LAB.viewer3d.disposeAll();
+    if(st.current && st.current.unmount){ try{ st.current.unmount(); }catch(e){} }
+    st.current = null;
+    if(st.quiz && st.quiz.unmount){ try{ st.quiz.unmount(); }catch(e){} }
+    st.quiz = null;
+  };
+
+  LAB.showMap = function(){
+    const st = LAB.state;
+    LAB.stopCurrent(); st.view='map'; st.stationId=null; st.exerciseActive=false; st.needed=[];
+    LAB.renderMap($('#view')); LAB.emit('nav'); LAB.emit('dpi');
+  };
+})();
