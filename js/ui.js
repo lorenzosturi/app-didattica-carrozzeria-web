@@ -9,14 +9,26 @@
   LAB.modal = function(html, buttons){
     const bg = LAB.el('div','modalbg'); const m = LAB.el('div','modal'); m.innerHTML = html;
     const bar = LAB.el('div','btns');
+    const close = ()=>{ bg.remove(); if(!document.querySelector('.modalbg')) document.body.classList.remove('lock'); };
     (buttons||[{label:'OK', cls:'blue'}]).forEach(b=>{
       const bt = LAB.el('button','btn '+(b.cls||''), b.label);
-      bt.onclick = ()=>{ bg.remove(); if(b.fn) b.fn(); };
+      bt.onclick = ()=>{ close(); if(b.fn) b.fn(); };
       bar.appendChild(bt);
     });
     m.appendChild(bar); m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); bg.appendChild(m); document.body.appendChild(bg);
+    document.body.classList.add('lock');   // la pagina dietro non scorre mentre la modale è aperta
     bar.querySelector('button').focus(); return bg;
   };
+
+  /* su telefono scorre la pagina intera: a ogni cambio schermata si riparte dall'alto,
+     altrimenti la nuova vista si apre a metà scroll, con titolo e comandi fuori schermo */
+  LAB.scrollTop = function(){ window.scrollTo(0,0); const v = $('#view'); if(v) v.scrollTop = 0; };
+  LAB.scrollToEl = function(el){
+    if(!el) return;
+    if(window.innerWidth<=760) window.scrollTo({top:Math.max(0, el.getBoundingClientRect().top+window.scrollY-126), behavior:'smooth'});
+    else el.scrollIntoView({block:'start'});
+  };
+  const isPhone = ()=> window.innerWidth<=760 || (window.innerHeight<=540 && window.matchMedia('(pointer:coarse)').matches);
 
   /* ---- Costruzione scheletro ---- */
   LAB.buildShell = function(){
@@ -41,24 +53,23 @@
     };
     hdr.appendChild(seg);
     const cb = LAB.el('div','coinbadge'); cb.id='coinbadge'; hdr.appendChild(cb);
-    const sb = LAB.el('button','hbtn'); sb.id='stbtn'; sb.innerHTML = LAB.icon('utente')+'<span></span>'; sb.lastChild.textContent = LAB.student||'INSERISCI IL TUO NOME';
-    sb.onclick = ()=>{
-      const bg = LAB.modal('<h2>CHI SEI?</h2><p>IL NOME SERVE PER SALVARE MONETE, RECORD E RISULTATI DI OGNI STUDENTE. SALVANDO, LA PAGINA SI RICARICA.</p>'+
-        '<input id="stname" maxlength="40" autocomplete="off" aria-label="Nome studente">',
-        [{label:'SALVA', cls:'green', fn:()=>LAB.setStudent(bg.querySelector('#stname').value)},{label:'ANNULLA'}]);
-      const inp = bg.querySelector('#stname'); inp.value = LAB.student; inp.focus();
-    };
+    const sb = LAB.el('button','hbtn namebtn'); sb.id='stbtn'; sb.innerHTML = LAB.icon('utente')+'<span></span>'; sb.lastChild.textContent = LAB.student||'INSERISCI IL TUO NOME';
+    sb.onclick = ()=>LAB.askName();
     hdr.appendChild(sb);
-    const xb = LAB.el('button','hbtn','ESPORTA RISULTATI');
+    const xb = LAB.el('button','hbtn exportbtn','<span class="full-lab">ESPORTA RISULTATI</span><span class="short-lab">ESPORTA</span>');
     xb.onclick = ()=>{ if(!LAB.exportResults()) LAB.modal('<h2>NESSUN RISULTATO</h2><p>COMPLETA UNA PROVA O UN QUIZ: I RISULTATI SI SALVANO DA SOLI.</p>'); };
     hdr.appendChild(xb);
-    const lc = LAB.el('button','hbtn','Aa'); lc.style.textTransform = 'none'; lc.title = 'MAIUSCOLE / minuscole (solo dove il testo lo permette: domande dei quiz)';
+    const lc = LAB.el('button','hbtn lcbtn','Aa'); lc.style.textTransform = 'none'; lc.title = 'MAIUSCOLE / minuscole (solo dove il testo lo permette: domande dei quiz)';
     const setLc = on => { document.body.classList.toggle('lc', on); LAB.store.set('lab.lc', on); };
     setLc(!!LAB.store.get('lab.lc', false));
     lc.onclick = ()=>setLc(!document.body.classList.contains('lc'));
     hdr.appendChild(lc);
     const sc = LAB.el('div','score'); sc.id='score'; sc.style.display='none'; hdr.appendChild(sc);
-    const eb = LAB.el('button','hbtn'); eb.id='errbtn'; eb.onclick=()=>LAB.toggleDrawer(true); hdr.appendChild(eb);
+    const eb = LAB.el('button','hbtn errbtn'); eb.id='errbtn'; eb.onclick=()=>LAB.toggleDrawer(true); hdr.appendChild(eb);
+    const endb = LAB.el('button','hbtn endbtn','TERMINA SESSIONE'); endb.id='endbtn';
+    endb.title = 'Chiude la sessione dello studente e torna alla schermata iniziale';
+    endb.onclick = ()=>LAB.endSession();
+    hdr.appendChild(endb);
     app.appendChild(hdr);
 
     const dpi = LAB.el('div','dpibar'); dpi.id='dpibar'; app.appendChild(dpi);
@@ -73,7 +84,57 @@
     LAB.on('nav', refreshHeader);
     LAB.on('restart', ()=>{ if(LAB.state.restartFn) LAB.state.restartFn(); });
     refreshHeader(); renderDpi();
+    // appena terminata una sessione: si chiede subito il nome del prossimo studente
+    try{
+      if(sessionStorage.getItem('lab.ended')){
+        sessionStorage.removeItem('lab.ended');
+        LAB.askName('<h2 class="kg">SESSIONE TERMINATA</h2><p>MONETE, RECORD E RISULTATI SONO SALVATI. '+
+          '<b>CHI INIZIA ADESSO?</b> SCRIVI IL NOME DEL PROSSIMO STUDENTE.</p>');
+      }
+    }catch(e){}
   };
+
+  LAB.askName = function(intro){
+    const bg = LAB.modal((intro||'<h2>CHI SEI?</h2><p>IL NOME SERVE PER SALVARE MONETE, RECORD E RISULTATI DI OGNI STUDENTE. SALVANDO, LA PAGINA SI RICARICA.</p>')+
+      '<input id="stname" maxlength="40" autocomplete="name" autocapitalize="words" enterkeyhint="done" aria-label="Nome studente" placeholder="NOME E COGNOME">',
+      [{label:'SALVA E INIZIA', cls:'green', fn:()=>LAB.setStudent(bg.querySelector('#stname').value)},{label:'ANNULLA'}]);
+    const inp = bg.querySelector('#stname'); inp.value = LAB.student;
+    inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); LAB.setStudent(inp.value); } });
+    setTimeout(()=>inp.focus(), 60);
+    return bg;
+  };
+
+  /* TERMINE SESSIONE: conferma sempre, più esplicita se un'attività è in corso.
+     Risultati e monete già ottenuti restano salvati sotto il nome dello studente. */
+  LAB.endSession = function(){
+    const st = LAB.state;
+    const inEx = st.view==='station' && st.exerciseActive;
+    const inQuiz = !!(st.quiz && st.quiz.active && st.quiz.active());
+    const busy = inEx || inQuiz;
+    const who = LAB.student ? 'DI <b>'+LAB.student.replace(/[<>&]/g,'')+'</b> ' : '';
+    const hasResults = LAB.store.get('lab.results', []).length>0;
+    const finish = exported=>{
+      LAB.stopCurrent(); LAB.clearSession();
+      try{ sessionStorage.setItem('lab.ended','1'); }catch(e){}
+      setTimeout(()=>location.reload(), exported?700:0);   // lascia partire il download del CSV
+    };
+    const buttons = [{label:'ANNULLA'}];
+    if(hasResults) buttons.push({label:'ESPORTA RISULTATI E TERMINA', cls:'blue', fn:()=>finish(LAB.exportResults())});
+    buttons.push({label:'TERMINA SESSIONE', cls:'red', fn:()=>finish(false)});
+    LAB.modal('<h2 class="kr">TERMINARE LA SESSIONE '+who+'?</h2>'+
+      (busy ? '<p><span class="kr">ATTENZIONE:</span> '+(inEx?'L\'ESERCITAZIONE':'IL QUIZ')+' IN CORSO VIENE INTERROTTO E <b>NON</b> VIENE SALVATO.</p>' : '')+
+      '<p>MONETE, RECORD E RISULTATI GIÀ COMPLETATI RESTANO SALVATI'+(LAB.student?' SOTTO IL NOME DI <b>'+LAB.student.replace(/[<>&]/g,'')+'</b>':'')+'. '+
+      'SI TORNA ALLA SCHERMATA INIZIALE E SI CHIEDE IL NOME DEL PROSSIMO STUDENTE.</p>', buttons);
+  };
+
+  /* su telefono, scelto l'attrezzo si porta in vista il veicolo: niente scroll a mano tra elenco e scena */
+  document.addEventListener('click', e=>{
+    if(!isPhone()) return;
+    const b = e.target.closest && e.target.closest('.pal .tbtn');
+    if(!b || b.classList.contains('optbtn')) return;
+    const stage = document.querySelector('.stagebox');
+    if(stage) setTimeout(()=>LAB.scrollToEl(stage), 80);
+  });
 
   function onCoins(d){
     refreshHeader();
@@ -90,7 +151,7 @@
     });
     const sid = st.stationId, inSt = st.view==='station' && sid;
     const n = inSt ? LAB.runErrors(sid).length : 0;
-    $('#errbtn').innerHTML = 'REGISTRO ERRORI'+(n?'<span class="n">'+n+'</span>':'');
+    $('#errbtn').innerHTML = '<span class="full-lab">REGISTRO ERRORI</span><span class="short-lab">ERRORI</span>'+(n?'<span class="n">'+n+'</span>':'');
     const cbd = $('#coinbadge'); if(cbd){ let v = cbd.querySelector('.cv'); if(!v){ cbd.innerHTML = LAB.icon('moneta')+'<span class="cv"></span><span class="sr"> monete</span>'; v = cbd.querySelector('.cv'); } v.textContent = LAB.coins.total(); }
     const sc = $('#score');
     if(inSt && st.mode==='verifica'){
@@ -103,7 +164,7 @@
     const bar = $('#dpibar'); if(!bar) return;
     const st = LAB.state, need = (st.mode==='lezione') ? (st.needed||[]) : [];
     const had = bar.contains(document.activeElement) && document.activeElement.dataset.dpi;
-    bar.innerHTML = '<span class="lab">DPI OBBLIGATORI:</span>';
+    bar.innerHTML = '<span class="lab"><span class="full-lab">DPI OBBLIGATORI:</span><span class="short-lab">DPI →</span></span>';
     LAB.DPI.forEach(d=>{
       const b = LAB.el('button','dpi'+(st.dpi.has(d.id)?' on':'')+(need.includes(d.id)?' need':''));
       b.innerHTML = '<span class="ic">'+LAB.icon(d.id)+'</span><span>'+d.label+'</span>';
@@ -113,9 +174,17 @@
     });
     bar.appendChild(LAB.el('span','cnt', st.dpi.size+'/'+LAB.DPI.length+' INDOSSATI'));
     if(had) bar.querySelector('[data-dpi="'+had+'"]').focus();
+    // su telefono la barra scorre in orizzontale: porta in vista il primo DPI obbligatorio mancante
+    const sig = need.join(',');
+    if(isPhone() && sig && sig!==renderDpi._sig){
+      const miss = need.find(id=>!st.dpi.has(id));
+      const el = miss && bar.querySelector('[data-dpi="'+miss+'"]');
+      if(el) setTimeout(()=>el.scrollIntoView({inline:'center', block:'nearest'}), 60);
+    }
+    renderDpi._sig = sig;
   }
 
-  LAB.toggleDrawer = function(open){ $('#drawer').classList.toggle('open', open); if(open){ renderDrawer(); $('#drclose').focus(); } };
+  LAB.toggleDrawer = function(open){ $('#drawer').classList.toggle('open', open); document.body.classList.toggle('lock', open); if(open){ renderDrawer(); $('#drclose').focus(); } };
   document.addEventListener('keydown', e=>{ const d = $('#drawer'); if(e.key==='Escape' && d && d.classList.contains('open')){ LAB.toggleDrawer(false); $('#errbtn').focus(); } });
   function renderDrawer(){
     const body = $('#drbody'); if(!body) return;
@@ -169,7 +238,7 @@
 
     function showScheda(){
       LAB.stopCurrent(); setTab('s'); st.exerciseActive = false; LAB.setNeeded([]);
-      content.innerHTML=''; content.appendChild(LAB.renderScheda(def)); LAB.emit('nav');
+      content.innerHTML=''; content.appendChild(LAB.renderScheda(def)); LAB.emit('nav'); LAB.scrollTop();
     }
     function showEx(){
       LAB.stopCurrent(); setTab('e'); content.innerHTML='';
@@ -177,12 +246,12 @@
       LAB.newRun(id);
       st.current = def;
       def.mount(content, {});
-      LAB.emit('nav');
+      LAB.emit('nav'); LAB.scrollTop();
     }
     function showQuiz(){
       LAB.stopCurrent(); setTab('q'); st.exerciseActive = false; LAB.setNeeded([]); content.innerHTML='';
       st.quiz = LAB.mountQuiz(content, Object.assign({stationId:id}, LAB.quizData[id]));
-      LAB.emit('nav');
+      LAB.emit('nav'); LAB.scrollTop();
     }
     tS.onclick = showScheda; tE.onclick = showEx; tQ.onclick = showQuiz;
     st.restartFn = ()=>{ if(st.view==='station' && st.stationId===id && st.exerciseActive){ showEx(); } };
@@ -203,6 +272,6 @@
   LAB.showMap = function(){
     const st = LAB.state;
     LAB.stopCurrent(); st.view='map'; st.stationId=null; st.exerciseActive=false; st.needed=[];
-    LAB.renderMap($('#view')); LAB.emit('nav'); LAB.emit('dpi');
+    LAB.renderMap($('#view')); LAB.emit('nav'); LAB.emit('dpi'); LAB.scrollTop();
   };
 })();

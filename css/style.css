@@ -18,7 +18,7 @@ body{
 }
 em,i{font-style:normal}
 h1,h2,h3,h4,h5{font-weight:800; line-height:1.2}
-button{font:inherit; text-transform:inherit; letter-spacing:inherit; color:inherit; cursor:pointer}
+button{font:inherit; touch-action:manipulation; text-transform:inherit; letter-spacing:inherit; color:inherit; cursor:pointer}
 a{color:var(--blu)}
 .kb{color:var(--blu)} .kr{color:var(--rosso)} .kg{color:var(--verde)}
 .kb,.kr,.kg{font-weight:800}
@@ -29,16 +29,21 @@ a{color:var(--blu)}
 
 /* ---- INTESTAZIONE ---- */
 .hdr{display:flex; align-items:center; gap:10px; padding:10px 20px; background:var(--graphite); color:#fff; flex-wrap:wrap; border-bottom:4px solid var(--accent); position:relative; z-index:3}
-.hdr h1{margin:0; font-size:21px; flex:1 1 260px; letter-spacing:.06em}
+.hdr h1{margin:0; font-size:19px; flex:1 1 190px; letter-spacing:.06em}
 .hdr h1 small{display:block; font-size:12px; color:#aab4c2; font-weight:700; letter-spacing:.1em}
 .seg{display:flex; border:1px solid #4a5665; border-radius:var(--r); padding:3px; gap:3px}
-.seg button{border:0; background:transparent; color:#dbe1e9; padding:6px 14px; font-size:15px; border-radius:var(--r-s); min-height:36px}
+.seg button{border:0; background:transparent; color:#dbe1e9; padding:6px 10px; font-size:14px; white-space:nowrap; border-radius:var(--r-s); min-height:36px}
 .seg button:hover{background:var(--graphite-2)}
 .seg button.on{background:#fff; color:var(--ink)}
 .seg button.on.verifica{background:var(--rosso); color:#fff}
-.hbtn,.score,.coinbadge{display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:6px 13px; border:1px solid #4a5665; border-radius:var(--r); font-size:15px}
+.hbtn,.score,.coinbadge{display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:6px 10px; border:1px solid #4a5665; border-radius:var(--r); font-size:14px; white-space:nowrap}
 .hbtn{background:transparent; color:#fff; transition:background .15s,border-color .15s}
 .hbtn:hover{background:var(--graphite-2); border-color:#7b8899}
+.endbtn{background:var(--rosso); border-color:var(--rosso); color:#fff; font-weight:900}
+.endbtn:hover{background:#8f1d17; border-color:#ff8a80}
+.short-lab{display:none}
+body.lock{overflow:hidden}
+.station,.quiz,.explorer,.maphead{scroll-margin-top:132px}
 .hbtn .n{background:var(--rosso); border-radius:var(--r-s); padding:0 7px}
 .score{background:#fff; color:var(--ink); border-color:#fff; font-size:17px}
 .score.low{color:var(--rosso)}
@@ -286,34 +291,119 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .hdr button:focus-visible{outline-color:var(--giallo)}
 @media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none !important; transition:none !important} }
 
-/* ---- SCHERMI STRETTI ---- */
+/* ---- SCHERMI STRETTI / TELEFONO ---- */
 @media (max-width:1150px){
-  .ex{grid-template-columns:1fr}
-  .ex > div:nth-child(2){order:1} .ex > .pal{order:2} .ex > .card:first-child{order:3}
+  .ex{display:flex; flex-direction:column; gap:12px}
+  .ex > div:nth-child(2){display:contents}
+  .ex #guide{order:1} .ex .pal{order:2} .ex .stagebox{order:3} .ex .fb{order:4} .ex > .card:first-child{order:5}
   .explorer{grid-template-columns:1fr}
 }
-@media (max-width:760px){
-  body{font-size:15px}
+@media (max-width:760px), (max-height:540px) and (pointer:coarse){
+  body{font-size:15px; overflow-x:hidden}
   /* scorre tutta la pagina: intestazione e DPI non rubano spazio fisso */
   html,body{height:auto}
   #app{display:block; height:auto; min-height:0}
   #view{overflow:visible}
-  .hdr{padding:8px 10px; gap:6px}
-  .hdr h1{flex:1 1 100%; font-size:17px}
-  .hbtn,.score,.coinbadge{min-height:40px; padding:5px 9px; font-size:13px}
-  .seg button{padding:5px 10px; font-size:13px}
-  .dpibar{padding:6px 10px; flex-wrap:nowrap; overflow-x:auto}
-  .dpibar .dpi{flex:0 0 auto}
-  .dpibar .lab{display:none}
-  .dpibar .cnt{flex:0 0 auto}
+  /* intestazione compatta a griglia: tutto visibile, niente a capo casuali */
+  .hdr{display:grid; grid-template-columns:repeat(6,1fr); gap:6px; padding:8px 10px;
+    grid-template-areas:"title title title title title coin" "seg seg seg seg seg seg" "score score score score score score" "name name name name name aa" "export export err err end end"}
+  .hdr h1{grid-area:title; font-size:15px; white-space:nowrap; align-self:center; min-width:0}
+  .hdr h1 small{display:none}
+  .seg{grid-area:seg} .seg button{flex:1; min-height:48px; padding:6px 4px; font-size:14px}
+  .coinbadge{grid-area:coin; justify-content:center; min-height:48px; padding:5px 6px; font-size:15px}
+  .score{grid-area:score; justify-content:center; min-height:40px}
+  .namebtn{grid-area:name; justify-content:flex-start; min-width:0}
+  .namebtn span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .lcbtn{grid-area:aa; justify-content:center; padding:5px 0}
+  .exportbtn{grid-area:export} .errbtn{grid-area:err} .endbtn{grid-area:end}
+  .hbtn{min-height:48px; padding:6px 6px; font-size:12.5px; justify-content:center; text-align:center}
+  .full-lab{display:none} .short-lab{display:inline}
+  /* barra DPI sempre raggiungibile mentre si scorre, con scorrimento orizzontale a scatto */
+  .dpibar{position:sticky; top:0; z-index:20; padding:6px 10px; flex-wrap:nowrap; overflow-x:auto; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; scrollbar-width:none; box-shadow:0 2px 8px rgba(20,28,38,.12)}
+  .dpibar::-webkit-scrollbar{display:none}
+  .dpibar .lab{display:block; flex:0 0 auto; align-self:center; font-size:11px; margin:0}
+  .dpibar .dpi{flex:0 0 auto; scroll-snap-align:start; min-height:48px; padding:6px 10px; font-size:12.5px}
+  .dpibar .cnt{flex:0 0 auto; align-self:center; font-size:12.5px; background:var(--graphite); color:#fff; border-radius:var(--r-s); padding:5px 8px}
   .mapwrap,.station{padding:12px 10px 28px}
+  .maphead h2{font-size:20px} .maphead p{font-size:13px}
   #labsvg{display:none}
   .maplist{display:grid}
+  .maplist button{min-height:64px; font-size:16px}
   .sthead h2{font-size:19px; flex-basis:100%}
-  .tabs{width:100%} .tabs button{flex:1; justify-content:center; padding:9px 4px; font-size:13px}
-  .modal{padding:16px}
-  .qbox .q{font-size:19px}
-  .v3d-ui{flex-direction:row; top:6px; right:6px} .v3d-ui button{width:36px; height:36px}
-  .explorer-stage .v3d-stage{aspect-ratio:4/3}
-  .v3d-tip{font-size:11px}
+  .sthead > .btn{min-height:48px}
+  .tabs{width:100%; position:sticky; top:61px; z-index:15; background:var(--bg); padding-top:6px}
+  .tabs button{flex:1; justify-content:center; padding:9px 2px; font-size:12.5px; min-height:52px}
+  .card{padding:12px 14px 14px} .card ul,.card ol{font-size:15px}
+  .guide p{font-size:14.5px} .fb{font-size:15px; min-height:0}
+  /* attrezzi prima del veicolo, a due colonne: niente su-e-giù per scegliere e toccare */
+  .pal .row{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .tbtn{min-height:56px; font-size:13.5px; padding:8px 6px}
+  .tbtn.optbtn{grid-column:1/-1; text-align:left; font-size:15px; padding:10px 12px}
+  .pal .row:last-child .tbtn{grid-column:1/-1; min-height:48px}
+  .steps{display:grid; grid-template-columns:1fr 1fr; gap:0 12px}
+  .steps li{font-size:12.5px; padding:6px 4px}
+  .stagebox{width:100%}
+  .pill{min-width:0; font-size:12.5px}
+  /* veicolo 3D: comandi grandi in basso, etichetta in alto, parti toccabili */
+  .explorer-stage .v3d-stage,.v3d-stage{aspect-ratio:4/3}
+  .v3d-ui{flex-direction:row; top:auto; bottom:6px; right:6px}
+  .v3d-ui button{width:46px; height:46px; font-size:18px}
+  .v3d-tip{top:6px; bottom:auto; left:6px; max-width:calc(100% - 12px); font-size:11.5px}
+  .v3d-parts{gap:6px}
+  .v3d-parts button{min-height:48px; font-size:13px; padding:8px 12px}
+  .explorer-info .btn{min-height:52px}
+  /* quiz: livelli a elenco, progressi a tutta larghezza, Avanti sempre a portata di pollice */
+  .qlevels{grid-template-columns:1fr; gap:10px}
+  .qcard{min-height:0; padding:12px 14px} .qcard .nm{font-size:22px} .qcard .ds{font-size:14px}
+  .qtop{display:grid; grid-template-columns:1fr auto; gap:8px}
+  .qtop .chipl{align-self:center; font-size:13px}
+  .qtop .btn{min-height:48px}
+  .qdots{grid-column:1/-1; min-width:0; order:3}
+  .qdots i{height:10px}
+  .qbox{padding:14px} .qbox .q{font-size:20px}
+  .qopt{min-height:64px; font-size:16px; padding:12px}
+  .qopt .lt{flex-basis:42px; height:42px}
+  .qexp{font-size:15.5px}
+  .qnav{position:sticky; bottom:0; z-index:10; background:var(--bg); padding:10px 0 calc(10px + env(safe-area-inset-bottom)); margin-top:10px}
+  .qnav .btn{flex:1; min-height:56px; font-size:16px}
+  .qres .big{font-size:56px}
+  /* modali e pannelli come foglio dal basso, pulsanti a tutta larghezza */
+  .modalbg,.ovl{align-items:flex-end; padding:0}
+  .modal,.ovl .panel{width:100%; max-width:none; max-height:94dvh; border-radius:14px 14px 0 0; padding:18px 16px calc(16px + env(safe-area-inset-bottom)); overscroll-behavior:contain}
+  .modal h2{font-size:22px} .big{font-size:48px}
+  .modal .btns{flex-direction:column}
+  .modal .btns .btn{width:100%; min-height:54px; font-size:16px}
+  .modal input{font-size:18px; min-height:54px}
+  .ovl input[type=range]{height:48px}
+  .ovl .rowb .btn,.ovl .rowb .tbtn{min-height:52px; flex:1}
+  .drawer{width:100vw}
+  .drawer header .btn{min-height:48px}
+  .card,.qbox,.fb,.guide,.modal,.erow,.qrev .it{overflow-wrap:anywhere}
+}
+/* telefono in orizzontale: poco spazio verticale */
+@media (max-height:540px) and (pointer:coarse){
+  .explorer-stage .v3d-stage,.v3d-stage{aspect-ratio:16/9; max-height:72dvh}
+  .stagebox{max-width:calc(72dvh * 1.3333)}
+  .modal,.ovl .panel{max-height:96dvh}
+}
+/* niente hover appiccicoso dopo il tocco */
+@media (hover:none){
+  .seg button:hover,.hbtn:hover,.dpi:hover,.btn:hover,.tabs button:hover,.tbtn:hover,.tbtn.go:hover,
+  .qopt:hover:not([disabled]),.v3d-ui button:hover,.v3d-parts button:hover{background:inherit; border-color:inherit; filter:none}
+  .endbtn:hover{background:var(--rosso); border-color:var(--rosso)}
+  .btn.blue:hover,.btn.violet:hover{background:var(--graphite); border-color:var(--graphite)}
+  .btn.green:hover{background:var(--verde); border-color:var(--verde)}
+  .btn.red:hover{background:var(--rosso); border-color:var(--rosso)}
+  .seg button.on:hover{background:#fff} .seg button.on.verifica:hover{background:var(--rosso)}
+  .dpi.on:hover{background:var(--verde); border-color:var(--verde)}
+  .dpi.need:not(.on):hover{background:var(--accent-soft); border-color:var(--accent)}
+  .tabs button.on:hover{background:var(--graphite); color:#fff}
+  .tbtn.on:hover{background:var(--graphite); border-color:var(--graphite)}
+  .tbtn.go:hover{background:var(--verde); border-color:var(--verde)}
+  .tbtn.warn:hover{background:var(--accent-soft); border-color:var(--accent)}
+  .qopt.sel:hover{background:var(--accent-soft); border-color:var(--accent)}
+  .qopt.right:hover{background:var(--verde-chiaro); border-color:var(--verde)}
+  .qopt.wrong:hover{background:var(--rosso-chiaro); border-color:var(--rosso)}
+  .qcard:hover{transform:none; box-shadow:var(--shadow)}
+  .btn:active,.tbtn:active,.qopt:active,.dpi:active,.maplist button:active{filter:brightness(.94)}
 }

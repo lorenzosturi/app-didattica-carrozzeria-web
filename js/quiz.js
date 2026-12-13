@@ -32,6 +32,7 @@
       h += '</div></div>';
       root.innerHTML = h;
       root.querySelectorAll('.qcard').forEach(btn=>btn.onclick = ()=>start(parseInt(btn.dataset.l,10)));
+      if(LAB.scrollToEl) LAB.scrollToEl(root.querySelector('.quiz'));
     }
 
     function start(li){
@@ -76,13 +77,14 @@
       }
       h += '<div class="qnav">'+
         (run.i>0 && !lez ? '<button class="btn" id="qprev">← INDIETRO</button>' : '')+
-        (answered ? '<button class="btn '+(last?'green':'violet')+'" id="qnext">'+(last?'FINE QUIZ':'AVANTI →')+'</button>' : '<span style="align-self:center;font-size:15px">SCEGLI UNA RISPOSTA (TASTI A B C D)</span>')+
+        (answered ? '<button class="btn '+(last?'green':'violet')+'" id="qnext">'+(last?'FINE QUIZ':'AVANTI →')+'</button>' :  '<span style="align-self:center;font-size:15px">SCEGLI UNA RISPOSTA</span>')+
         '</div></div>';
       root.innerHTML = h;
       root.querySelector('#qexit').onclick = levels;
       root.querySelectorAll('.qopt').forEach(b=>b.onclick = ()=>pick(parseInt(b.dataset.k,10)));
       const nx = root.querySelector('#qnext'); if(nx) nx.onclick = next;
       const pv = root.querySelector('#qprev'); if(pv) pv.onclick = ()=>{ run.i--; question(); };
+      if(LAB.scrollToEl) LAB.scrollToEl(root.querySelector('.qtop'));
     }
 
     function pick(k){
@@ -127,6 +129,7 @@
       root.querySelector('#qretry').onclick = ()=>start(run.li);
       const nl = root.querySelector('#qnextlv'); if(nl) nl.onclick = ()=>start(run.li+1);
       root.querySelector('#qlist').onclick = levels;
+      if(LAB.scrollToEl) LAB.scrollToEl(root.querySelector('.quiz'));
     }
 
     const onKey = e=>{

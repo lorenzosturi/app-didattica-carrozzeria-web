@@ -39,7 +39,7 @@
   LAB.renderMap = function(view){
     view.innerHTML = '';
     const wrap = LAB.el('div','mapwrap');
-    wrap.appendChild(sectionHead('MAPPA DEL LABORATORIO', 'SCEGLI UNA POSTAZIONE (CLIC, TOCCO O TASTI 1-6). L\'ORDINE DA 1 A 6 È QUELLO DI LAVORAZIONE.'));
+    wrap.appendChild(sectionHead('MAPPA DEL LABORATORIO', 'SCEGLI UNA POSTAZIONE (TOCCO, CLIC O TASTI 1-6). L\'ORDINE DA 1 A 6 È QUELLO DI LAVORAZIONE.'));
     const s = svg('svg',{id:'labsvg', viewBox:'0 0 1200 600', preserveAspectRatio:'xMidYMid meet', role:'group', 'aria-label':'Pianta del laboratorio'});
     svg('rect',{x:0,y:0,width:1200,height:600,class:'m-floor'},s);
     for(let x=40;x<1200;x+=40) svg('line',{x1:x,y1:0,x2:x,y2:600,class:'m-grid'},s);
@@ -80,7 +80,7 @@
     const stage = LAB.el('div','explorer-stage');
     const info = LAB.el('aside','explorer-info');
     info.setAttribute('aria-live','polite');
-    info.innerHTML = '<h3>NESSUNA PARTE SELEZIONATA</h3><p>CLICCA IL MODELLO OPPURE UN NOME DELL\'ELENCO.</p>';
+    info.innerHTML = '<h3>NESSUNA PARTE SELEZIONATA</h3><p>TOCCA IL MODELLO OPPURE UN NOME DELL\'ELENCO.</p>';
     car.appendChild(stage); car.appendChild(info); wrap.appendChild(car);
     view.appendChild(wrap);
 

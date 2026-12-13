@@ -263,6 +263,7 @@
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
     const controls = new OrbitControls(camera, canvas);
+    canvas.style.touchAction = 'pan-y';   // su telefono lo scorrimento verticale della pagina passa attraverso il modello; si ruota trascinando in orizzontale
     controls.enablePan = false; controls.minDistance = 2; controls.maxDistance = 16;
     controls.maxPolarAngle = Math.PI*0.52;
     const VIEWS = {
@@ -299,7 +300,8 @@
     });
     const tip = document.createElement('div'); tip.className = 'v3d-tip'; tip.setAttribute('aria-live','polite'); stage.appendChild(tip);
     const mark = document.createElement('div'); mark.className = 'v3d-mark'; mark.textContent = opts.label||''; if(opts.label) stage.appendChild(mark);
-    const say = id => { tip.textContent = id ? nameOf(id) : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'; if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
+    const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+    const say = id => { tip.textContent = id ? nameOf(id) : (coarse ? 'TRASCINA ↔ PER RUOTARE · TOCCA UNA PARTE · SCORRI ↕ PER LA PAGINA' : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
     say(null);
 
     /* elenco parti: alternativa da tastiera e da tocco al clic sul modello */
@@ -338,9 +340,9 @@
       return z && (!zones || zones.includes(z)) ? z : null;
     }
     let down = null, moveReq = 0;
-    canvas.addEventListener('pointerdown', e=>{ down = {x:e.clientX, y:e.clientY}; });
+    canvas.addEventListener('pointerdown', e=>{ down = {x:e.clientX, y:e.clientY, t:Date.now()}; });
     canvas.addEventListener('pointerup', e=>{
-      if(down && Math.hypot(e.clientX-down.x, e.clientY-down.y)<6){ const z = zoneAt(e); if(z) pick(z); }
+      if(down && Math.hypot(e.clientX-down.x, e.clientY-down.y)<14 && Date.now()-down.t<600){ const z = zoneAt(e); if(z) pick(z); }   // tocco del dito: tolleranza ampia, un trascinamento non seleziona per errore
       down = null;
     });
     canvas.addEventListener('pointercancel', ()=>{ down = null; });

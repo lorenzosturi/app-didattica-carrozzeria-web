@@ -14,7 +14,7 @@
     const PEN = Object.assign({DPI:5, ORDINE:8, ATTREZZO:6, SCELTA:6}, cfg.pen||{});
     root.innerHTML = '<div class="ex"><div class="card"><h3>FASI</h3><ul class="steps" id="steps"></ul></div>'+
       '<div><div id="guide"></div><div class="stagebox photo"><svg id="scene" viewBox="60 380 1440 1080" style="display:block;width:100%;height:auto;background:#222"></svg>'+
-      '<div class="hud"><div class="pill" id="zname">PASSA SU UNA PARTE DELLA PORTIERA</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
+      '<div class="hud"><div class="pill" id="zname">TOCCA UNA PARTE DELLA PORTIERA</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
       '<div class="card pal" id="pal"></div></div>';
     const $ = s => root.querySelector(s);
     const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); Object.keys(attrs||{}).forEach(k=>e.setAttribute(k, attrs[k])); if(parent) parent.appendChild(e); return e; };
@@ -50,7 +50,7 @@
       const ov = svgEl(shape, Object.assign({fill:'#ffe34d','fill-opacity':0,stroke:'none','pointer-events':'none'}, attrs), S);
       const h = svgEl(shape, Object.assign({fill:'#fff','fill-opacity':0,stroke:'transparent','stroke-width':4,'data-z':id,style:'cursor:pointer'}, attrs), S);
       h.addEventListener('mouseenter', ()=>{ h.setAttribute('stroke','#fff'); h.setAttribute('fill-opacity',.2); $('#zname').textContent = name; });
-      h.addEventListener('mouseleave', ()=>{ h.setAttribute('stroke','transparent'); h.setAttribute('fill-opacity',0); $('#zname').textContent = 'PASSA SU UNA PARTE DELLA PORTIERA'; });
+      h.addEventListener('mouseleave', ()=>{ h.setAttribute('stroke','transparent'); h.setAttribute('fill-opacity',0); $('#zname').textContent = 'TOCCA UNA PARTE DELLA PORTIERA'; });
       h.addEventListener('click', ()=>clickZone(id));
       Z[id] = {ov:ov, hit:h, n:name};
     };
@@ -101,8 +101,8 @@
       if(ST.phase>=steps.length) return;
       if(!dpiGate()) return;
       const s = steps[ST.phase];
-      if(s.kind==='choice'){ fb('info','RISPONDI ALLA DOMANDA NELLA COLONNA A DESTRA, POI PROSEGUI.'); return; }
-      if(!ST.tool){ fb('info','SCEGLI PRIMA UN '+B('ATTREZZO')+' NELLA COLONNA A DESTRA.'); return; }
+      if(s.kind==='choice'){ fb('info','RISPONDI ALLA DOMANDA NELL\'ELENCO QUI SOPRA, POI PROSEGUI.'); return; }
+      if(!ST.tool){ fb('info','SCEGLI PRIMA UN '+B('ATTREZZO')+' NELL\'ELENCO.'); return; }
       if(z!==s.zone){
         const later = steps.findIndex((x,i)=>i>ST.phase && x.kind==='zone' && x.zone===z);
         if(later>=0) err('ORDINE','ORDINE ERRATO','SEGUI LA SEQUENZA: ADESSO TOCCA A '+B(s.t)+'. '+R('NON SALTARE FASI')+'.','ord:'+z+':'+ST.phase);
@@ -145,7 +145,7 @@
       let h = '<h3>ATTREZZI</h3><div class="row">'+Object.keys(cfg.tools).map(k=>'<button class="tbtn full'+(ST.tool===k?' on':'')+'" data-a="tool:'+k+'">'+cfg.tools[k].l+'<small style="display:block;font-size:11px">'+cfg.tools[k].sub+'</small></button>').join('')+'</div>';
       const s = steps[ST.phase];
       if(s && s.kind==='choice'){
-        h += '<h5>DOMANDA</h5><p style="margin:2px 0 6px;font-size:15px">'+s.q+'</p><div class="row">'+s.opts.map((o,k)=>'<button class="tbtn full" data-a="opt:'+k+'">'+o.t+'</button>').join('')+'</div>';
+        h += '<h5>DOMANDA</h5><p style="margin:2px 0 6px;font-size:15px">'+s.q+'</p><div class="row">'+s.opts.map((o,k)=>'<button class="tbtn full optbtn" data-a="opt:'+k+'">'+o.t+'</button>').join('')+'</div>';
       }
       h += '<div class="row" style="margin-top:6px"><button class="tbtn full" data-a="reset">RICOMINCIA</button></div>';
       $('#pal').innerHTML = h;
@@ -170,7 +170,7 @@
 
     root.addEventListener('click', e=>{
       const b = e.target.closest('[data-a]'); if(!b) return; const a = b.dataset.a;
-      if(a.startsWith('tool:')){ ST.tool = a.slice(5); renderPal(); fb('info','ATTREZZO: '+B(cfg.tools[ST.tool].l)+'. ORA CLICCA SULLA PORTIERA.'); }
+      if(a.startsWith('tool:')){ ST.tool = a.slice(5); renderPal(); fb('info','ATTREZZO: '+B(cfg.tools[ST.tool].l)+'. ORA TOCCA LA PORTIERA.'); }
       else if(a.startsWith('opt:')) choose(parseInt(a.slice(4),10));
       else if(a==='reset') LAB.emit('restart');
     });

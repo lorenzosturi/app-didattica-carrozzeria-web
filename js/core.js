@@ -73,6 +73,14 @@
   LAB.student = String(LAB.store.get('lab.student','')||'');
   LAB.key = k => LAB.student ? 'lab.u.'+LAB.student+'.'+k.replace(/^lab\./,'') : k;
   LAB.setStudent = function(n){ LAB.store.set('lab.student', String(n||'').trim().slice(0,40)); location.reload(); };
+  /* fine sessione: si chiude lo studente corrente. Monete, record e risultati restano salvati
+     sotto il suo nome (chiavi lab.u.<nome>.* e lab.results): qui si azzera solo la sessione in corso. */
+  LAB.clearSession = function(){
+    LAB.student = ''; LAB.store.set('lab.student', '');
+    LAB.state.dpi = new Set(); LAB.state.needed = []; LAB.state.errors = []; LAB.state.runStart = {};
+    LAB.state.view = 'map'; LAB.state.stationId = null; LAB.state.exerciseActive = false;
+    if(LAB.state.mode !== 'verifica' || !/[?&]modo=verifica\b/.test((typeof location!=='undefined' && location.search)||'')) LAB.state.mode = 'lezione';
+  };
   LAB.recordResult = function(r){
     const all = LAB.store.get('lab.results', []);
     all.push(Object.assign({t:new Date().toISOString(), student:LAB.student, mode:LAB.state.mode}, r));

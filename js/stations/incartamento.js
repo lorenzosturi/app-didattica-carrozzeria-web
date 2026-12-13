@@ -69,7 +69,7 @@
     const ST = {phase:0, tool:null, done:{}, cleaned:false, pressed:false, sprayed:false, alive:true};
     root.innerHTML = '<div class="ex"><div class="card"><h3>FASI</h3><ul class="steps" id="steps"></ul></div>'+
       '<div><div id="guide"></div><div class="stagebox photo"><svg id="scene" viewBox="60 380 1440 1080" style="display:block;width:100%;height:auto;background:#222"></svg>'+
-      '<div class="hud"><div class="pill" id="zname">PASSA SU UNA PARTE DELL\'AUTO</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
+      '<div class="hud"><div class="pill" id="zname">TOCCA UNA PARTE DELL\'AUTO</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
       '<div class="card pal" id="pal"></div></div>';
     const $ = s => root.querySelector(s);
     const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); Object.keys(attrs||{}).forEach(k=>e.setAttribute(k, attrs[k])); if(parent) parent.appendChild(e); return e; };
@@ -141,7 +141,7 @@
         const ov = svgEl(shape, Object.assign({fill:'transparent', stroke:'none','pointer-events':'none'}, attrs), S);
         const h = svgEl(shape, Object.assign({fill:'#fff', 'fill-opacity':0, stroke:'transparent','stroke-width':4, 'data-z':id, style:'cursor:pointer'}, attrs), S);
         h.addEventListener('mouseenter', ()=>{ h.setAttribute('stroke','#ffffff'); h.setAttribute('fill-opacity',.22); $('#zname').textContent = ZONES[id].n; });
-        h.addEventListener('mouseleave', ()=>{ h.setAttribute('stroke','transparent'); h.setAttribute('fill-opacity',0); $('#zname').textContent = 'PASSA SU UNA PARTE DELL\'AUTO'; });
+        h.addEventListener('mouseleave', ()=>{ h.setAttribute('stroke','transparent'); h.setAttribute('fill-opacity',0); $('#zname').textContent = 'TOCCA UNA PARTE DELL\'AUTO'; });
         h.addEventListener('click', ()=>clickZone(id));
         ZE[id] = {ov:ov, hit:h};
       };
@@ -168,7 +168,7 @@
     function clickZone(z){
       if(!dpiGate()) return;
       const Z = ZONES[z];
-      if(!ST.tool){ fb('info','SCEGLI PRIMA UN '+B('ATTREZZO')+' NELLA COLONNA A DESTRA.'); return; }
+      if(!ST.tool){ fb('info','SCEGLI PRIMA UN '+B('ATTREZZO')+' NELL\'ELENCO.'); return; }
       if(!ST.cleaned){ err('ORDINE','ORDINE ERRATO','PRIMA DEL NASTRO SI '+B('SGRASSA')+': SU UN PANNELLO SPORCO L\'ADESIVO NON TIENE E LA VERNICE ENTRA SOTTO IL BORDO.','ordine:pulizia'); return; }
       if(ST.phase>=5){ fb('info','LA MASCHERATURA È COMPLETA: ADESSO '+(ST.phase===5?'PRESSA I BORDI E FAI IL CONTROLLO FINALE':'PROSEGUI CON LA FASE IN CORSO')+'.'); return; }
       if(ST.done[z]){ fb('info',B(Z.n)+' È GIÀ MASCHERATA.'); return; }
@@ -187,7 +187,7 @@
 
     function act(a){
       const lez = LAB.state.mode==='lezione';
-      if(a.startsWith('tool:')){ ST.tool = a.slice(5); renderPal(); fb('info','ATTREZZO: '+B(TOOLS[ST.tool].l)+' ('+TOOLS[ST.tool].sub+'). ORA CLICCA SULL\'AUTO.'); return; }
+      if(a.startsWith('tool:')){ ST.tool = a.slice(5); renderPal(); fb('info','ATTREZZO: '+B(TOOLS[ST.tool].l)+' ('+TOOLS[ST.tool].sub+'). ORA TOCCA L\'AUTO.'); return; }
       if(a==='clean:wet'||a==='clean:dry'||a==='clean:air'){
         if(!dpiGate()) return;
         if(ST.phase!==0){ fb('info','I PANNELLI SONO GIÀ PULITI.'); return; }
