@@ -70,7 +70,7 @@
     const box = document.createElement('div'); box.className = 'v3d';
     box.innerHTML = '<div class="v3d-load" role="status">CARICAMENTO MODELLO 3D…</div>';
     host.appendChild(box);
-    const state = {dent: opts.dent ? 1 : 0, stucco:0, coat:null, covers:{}};
+    const state = {dent: opts.dent ? 1 : 0, stucco:0, coat:null, covers:{}, show:null};
     let api = null, dead = false;
     const h = {
       dent(v){ state.dent = v; if(api) api.dent(); },
@@ -79,6 +79,8 @@
       cover(z, tool){ state.covers[z] = tool; if(api) api.cover(z); },
       clearCovers(){ state.covers = {}; if(api) api.clearCovers(); },
       flash(z){ if(api) api.flash(z); },
+      show(v){ state.show = v; if(api) api.show(); },
+      home(){ if(api) api.home(); },
       unmount(){ if(dead) return; dead = true; live.delete(h); if(api) api.dispose(); box.remove(); host.classList.remove('has3d'); }
     };
     live.add(h);
@@ -225,6 +227,7 @@
     const hiMat = own(new THREE.MeshBasicMaterial({color:0xffc233, transparent:true, opacity:.45, depthWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-4}));
     let hi = null, hiId = null, flashTimer = 0;
     function highlight(id){
+      if(parts) id = null;      // con le parti separate l'evidenziazione resterebbe sulla posizione originale
       if(id===hiId) return;
       drop(hi); hiId = id; hi = id ? overlay(id, 0.014, hiMat) : null; draw();
     }
@@ -269,7 +272,8 @@
     const VIEWS = {
       porta:{t:V(-0.8,0.5,0.25), d:V(-1,0.24,0.18), w:4.4, h:2},
       lato:{t:V(-0.5,0.45,0.2), d:V(-1,0.25,0.22), w:5.4, h:2.2},
-      auto:{t:V(0,0.42,0.2), d:V(-0.9,0.38,0.75), w:6.2, h:2.7}
+      auto:{t:V(0,0.42,0.2), d:V(-0.9,0.38,0.75), w:6.2, h:2.7},
+      didattica:{t:V(0,0.55,0), d:V(-0.9,0.45,0.75), w:7.6, h:3.6}
     };
     let aspect = 4/3;
     function home(){
@@ -283,6 +287,88 @@
       off.applyAxisAngle(V(0,1,0), a).multiplyScalar(zoom||1);
       off.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance, off.length())));
       camera.position.copy(controls.target).add(off); controls.update(); draw();
+    }
+
+    /* ---- modalità didattiche: ogni zona diventa un gruppo a sé (stesse geometrie, indici diversi) ---- */
+    const DIR = {door:[-1,0,0], handle:[-1.5,0,0], mirror:[-1.3,.3,0], trim:[-1.15,.45,0], glass:[-1,.8,0], hood:[0,.8,.3], roof:[0,.9,0],
+      windshield:[0,.75,.15], rearwindow:[0,.75,-.2], quarterglass:[-.7,.5,0], fender:[-.7,.1,.2], rear:[-.7,.1,-.2], wheel:[-.9,0,.15], rwheel:[-.9,0,-.15],
+      bumperF:[0,0,.8], bumperR:[0,0,-.8], headlight:[0,.3,1.1], taillight:[0,.3,-1.1], sill:[-.5,-.05,0], pillar:[-.4,.6,0]};
+    const dirOf = id => { const left = id.endsWith('_l'), d = DIR[left ? id.slice(0,-2) : id]||[0,0,0]; return V(left ? -d[0] : d[0], d[1], d[2]); };
+    let parts = null, partMeshes = null, marker = null, markerKey = '';
+    const boxes = {}, tints = {}, marks = {};
+    function split(){
+      if(parts) return;
+      highlight(null); parts = {}; partMeshes = [];
+      const a = V(), b = V(), c = V(), m = V();
+      for(const mesh of meshes){
+        const P = mesh.geometry.attributes.position, idx = mesh.geometry.index, n = idx ? idx.count : P.count, lists = {};
+        for(let i=0;i<n;i+=3){
+          const ids = [0,1,2].map(k=>idx ? idx.getX(i+k) : i+k);
+          a.fromBufferAttribute(P, ids[0]).applyMatrix4(mesh.matrixWorld);
+          b.fromBufferAttribute(P, ids[1]).applyMatrix4(mesh.matrixWorld);
+          c.fromBufferAttribute(P, ids[2]).applyMatrix4(mesh.matrixWorld);
+          m.copy(a).add(b).add(c).divideScalar(3);
+          const z = classify(mesh, m)||'rest';
+          (lists[z] = lists[z]||[]).push(ids[0], ids[1], ids[2]);
+          (boxes[z] = boxes[z]||new THREE.Box3()).expandByPoint(a).expandByPoint(b).expandByPoint(c);
+        }
+        for(const z in lists){
+          const g = own(new THREE.BufferGeometry());
+          for(const [k,attr] of Object.entries(mesh.geometry.attributes)) g.setAttribute(k, attr);
+          g.setIndex(lists[z]);
+          const piece = new THREE.Mesh(g, mesh.material); piece.castShadow = true;
+          piece.matrixAutoUpdate = false; piece.matrix.copy(mesh.matrixWorld);
+          piece.userData = {part:z, base:mesh.material};
+          if(!parts[z]){ parts[z] = new THREE.Group(); scene.add(parts[z]); }
+          parts[z].add(piece); partMeshes.push(piece);
+        }
+        mesh.visible = false;
+      }
+    }
+    /* simbolo del danno disegnato su canvas: nessuna immagine esterna */
+    function damageMaterial(type){
+      if(marks[type]) return marks[type];
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const g = cv.getContext('2d');
+      const line = (pts, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); pts.forEach((p,i)=>i ? g.lineTo(p[0],p[1]) : g.moveTo(p[0],p[1])); g.stroke(); };
+      const disc = (x,y,r,color) => { g.fillStyle = color; g.beginPath(); g.arc(x,y,r,0,Math.PI*2); g.fill(); };
+      g.lineCap = 'round';
+      disc(64,64,58,'rgba(255,255,255,.35)');
+      line(Array.from({length:49},(x,i)=>[64+58*Math.cos(i*Math.PI/24), 64+58*Math.sin(i*Math.PI/24)]), '#ffc233', 6);
+      if(type==='dent'){ disc(64,64,40,'rgba(20,10,10,.45)'); disc(72,72,24,'rgba(10,0,0,.55)'); disc(50,48,12,'rgba(255,255,255,.8)'); }
+      else if(type==='scratch'){ line([[26,88],[100,36]], '#171c24', 9); line([[26,88],[100,36]], '#fff', 4); line([[40,100],[92,66]], '#fff', 3); }
+      else if(type==='rust'){ [[58,62,26],[80,74,16],[46,82,11],[82,48,9]].forEach(d=>disc(d[0],d[1],d[2],'#9a4a12')); disc(62,66,12,'#5c2a08'); }
+      else line([[30,34],[54,56],[46,70],[72,78],[68,92],[96,100]], '#171c24', 8);
+      const map = own(new THREE.CanvasTexture(cv)); map.colorSpace = THREE.SRGBColorSpace;
+      return marks[type] = own(new THREE.SpriteMaterial({map, depthTest:false}));
+    }
+    function show(){
+      const v = state.show; if(!v) return;
+      split();
+      const out = new Set(v.explode), gone = new Set(v.hidden);
+      for(const id in parts){
+        const group = parts[id], color = v.tint[id] || v.tint['*'];
+        group.visible = !gone.has(id);
+        group.position.copy(out.has(id) ? dirOf(id) : V(0,0,0));
+        const mat = color && (tints[color] || (tints[color] = own(new THREE.MeshStandardMaterial({color, roughness:.6, side:THREE.DoubleSide, envMapIntensity:.6}))));
+        group.children.forEach(m=>{ if(m.isMesh) m.material = mat || m.userData.base; });
+      }
+      scene.updateMatrixWorld(true);
+      const d = v.damage, key = d ? d.zone+'|'+d.type : '';
+      if(key!==markerKey){
+        markerKey = key;
+        if(marker){ marker.removeFromParent(); marker = null; }
+        if(d && parts[d.zone]){
+          const dir = dirOf(d.zone).normalize(); if(!dir.lengthSq()) dir.set(-1,0,0);
+          const center = boxes[d.zone].getCenter(V());
+          const hit = new THREE.Raycaster(center.clone().addScaledVector(dir,3), dir.clone().negate()).intersectObjects(parts[d.zone].children, false)[0];
+          marker = new THREE.Sprite(damageMaterial(d.type)); marker.scale.setScalar(0.34); marker.renderOrder = 3;
+          marker.position.copy(hit ? hit.point : center); parts[d.zone].add(marker);
+          const dist = camera.position.distanceTo(controls.target);      // si gira la vista verso la parte danneggiata
+          camera.position.copy(controls.target).addScaledVector(dir.add(V(0,.35,.15)).normalize(), dist); controls.update();
+        }
+      }
+      draw();
     }
 
     box.innerHTML = '';
@@ -326,12 +412,13 @@
       const r = canvas.getBoundingClientRect();
       ndc.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
       ray.setFromCamera(ndc, camera);
-      const hits = ray.intersectObjects(meshes.concat(picks), false);
+      const hits = ray.intersectObjects(parts ? partMeshes.filter(m=>m.parent.visible) : meshes.concat(picks), false);
       if(!hits.length) return null;
       const gid = hits[0].object.userData.zone;
       if(gid && (!zones || zones.includes(gid))) return gid;
       const hit = hits.find(x=>!x.object.userData.zone); if(!hit) return null;
-      let z = classify(hit.object, hit.point);
+      let z = hit.object.userData.part || classify(hit.object, hit.point);
+      if(z==='rest') return null;
       if(z==='door' && zones){
         const d = dentR(hit.point);
         if(d<0.42 && zones.includes('dentLow')) z = 'dentLow';
@@ -370,12 +457,12 @@
     controls.addEventListener('change', draw);
     canvas.addEventListener('webglcontextlost', e=>{ e.preventDefault(); box.classList.add('failed'); box.classList.remove('ready'); host.classList.remove('has3d'); });
 
-    applyDent(); applyStucco(); applyCoat(); Object.keys(state.covers).forEach(cover);
+    applyDent(); applyStucco(); applyCoat(); Object.keys(state.covers).forEach(cover); show();
     host.classList.add('has3d'); box.classList.add('ready'); size.observe(stage);
 
     return {
       dent(){ applyDent(); applyStucco(); },
-      stucco:applyStucco, coat:applyCoat, cover, clearCovers,
+      stucco:applyStucco, coat:applyCoat, cover, clearCovers, show, home,
       flash(z){ highlight(z); clearTimeout(flashTimer); flashTimer = setTimeout(()=>highlight(null), 450); },
       dispose(){
         cancelAnimationFrame(req); cancelAnimationFrame(moveReq); clearTimeout(flashTimer); size.disconnect(); controls.dispose();

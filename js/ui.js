@@ -44,7 +44,7 @@
     seg.onclick = e=>{
       const b = e.target.closest('button'); if(!b) return;
       const m = b.dataset.m; if(m===LAB.state.mode) return;
-      const inEx = LAB.state.view==='station' && LAB.state.exerciseActive;
+      const inEx = LAB.state.exerciseActive;   // esercitazione o scenario
       const inQuiz = !!(LAB.state.quiz && LAB.state.quiz.active && LAB.state.quiz.active());
       if(inEx || inQuiz){
         LAB.modal('<h2 class="kr">CAMBIARE MODALITÀ?</h2><p>CAMBIANDO MODALITÀ '+(inEx?'L\'ESERCITAZIONE IN CORSO':'IL QUIZ IN CORSO')+' <span class="kr">RICOMINCIA DA ZERO</span>.</p>',
@@ -113,7 +113,7 @@
      Risultati e monete già ottenuti restano salvati sotto il nome dello studente. */
   LAB.endSession = function(){
     const st = LAB.state;
-    const inEx = st.view==='station' && st.exerciseActive;
+    const inEx = st.exerciseActive;
     const inQuiz = !!(st.quiz && st.quiz.active && st.quiz.active());
     const busy = inEx || inQuiz;
     const who = LAB.student ? 'DI <b>'+LAB.student.replace(/[<>&]/g,'')+'</b> ' : '';

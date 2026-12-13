@@ -4,7 +4,7 @@
    shortcut: sigle e nomi propri sono in elenco (KEEP); una sigla nuova va aggiunta qui. */
 (function(){
   const LAB = window.LAB;
-  const KEEP = ['DPI','PDR','FFP2','FFP3','FFP','CFP','ENAIP','UV','LED','CSV','HVLP','ABS','OK','LIM','2K','3D','2D','CC BY',
+  const KEEP = ['DPI','PDR','FFP2','FFP3','FFP','CFP','ENAIP','UV','LED','CSV','HVLP','ABS','IVA','OK','LIM','2K','3D','2D','CC BY',
     'Magenta','Mustang','Würth','Academy','Car Concept','Darmstadt Graphics Group','Eric Chadwick','Ballsystem'];
   const keepRe = new RegExp('(?<![\\p{L}\\d])('+KEEP.join('|')+'|P\\d+)(?![\\p{L}\\d])','giu');
   const canon = m => KEEP.find(k=>k.toLowerCase()===m.toLowerCase()) || m.toUpperCase();   // P80, P400…

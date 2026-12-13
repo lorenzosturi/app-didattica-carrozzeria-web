@@ -528,3 +528,73 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 
 /* i DPI servono solo durante l'esercitazione */
 body:not(.inex) .dpibar{display:none}
+
+/* ---- STRUMENTI DEL LABORATORIO ---- */
+.toolsec{margin-bottom:36px}
+.toolgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:16px}
+.toolcard{display:flex; flex-direction:column; align-items:flex-start; gap:12px; min-height:130px; padding:20px; text-align:left; background:var(--card); border:2px solid transparent; border-radius:var(--r-l); box-shadow:var(--shadow)}
+.toolcard:hover{border-color:var(--ink)}
+.toolcard .ic{font-size:36px; color:var(--teal)}
+.toolcard .t{font-size:21px; font-weight:900; line-height:1.2}
+.toolcard small{display:block; margin-top:4px; font-size:15px; font-weight:700; color:var(--ink-2); line-height:1.35}
+.tool > div:last-child{display:flex; flex-direction:column; gap:14px; min-width:0}
+.tool p{margin:6px 0}
+.tool .eyebrow{font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent-ink)}
+.tool input,.tool select{display:block; width:100%; min-height:48px; margin-top:4px; font:inherit; font-size:17px; padding:8px 12px; border:2px solid var(--line-2); border-radius:12px; background:#fff; color:var(--ink); text-transform:none; -webkit-user-select:text; user-select:text}
+.tool input[aria-invalid="true"]{border-color:var(--rosso); background:var(--rosso-chiaro)}
+.tool label{display:block; font-size:14px; color:var(--ink-2); min-width:0}
+.tool input:focus-visible,.tool select:focus-visible{outline:3px solid var(--blu); outline-offset:2px}
+.notice{background:var(--accent-soft); border-left:5px solid var(--accent); border-radius:var(--r-s); padding:10px 14px}
+
+.scopts,.dchips,.gcats{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+.scopt{flex:1 1 100%; text-align:left; padding:10px 14px}
+.scopt.ko{background:var(--rosso-chiaro); border-color:var(--rosso); color:var(--rosso)}
+.scopt.okk{background:var(--verde-chiaro); border-color:var(--verde); color:var(--verde)}
+.scopt[disabled]{cursor:default}
+.scfb:empty,.qerr[hidden]{display:none}
+.scnav{display:flex; justify-content:flex-end; margin-top:12px}
+.scseq{margin:8px 0; color:var(--verde)}
+.scres{font-size:22px}
+
+.dmodes{display:flex; flex-wrap:wrap; gap:8px}
+.dmodes .tbtn{flex:1 1 180px; min-height:56px; font-size:16px}
+.dpanel h3{font-size:16px} .dpanel h4{margin:14px 0 4px; font-size:16px}
+.dchips{margin-bottom:12px}
+.card ul.legend{list-style:none; padding-left:0}
+.legend li{display:flex; align-items:center; gap:10px}
+.legend i{width:22px; height:22px; flex:0 0 22px; border-radius:6px; border:1px solid var(--ink)}
+.tool .explorer{grid-template-columns:minmax(0,1fr) 380px}
+
+.qfields{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0}
+.qrow{display:grid; grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr) auto; gap:8px; align-items:end; margin-bottom:8px}
+.qsum table{width:100%; border-collapse:collapse}
+.qsum th,.qsum td{padding:6px 0; border-bottom:1px solid var(--line); text-align:left; overflow-wrap:anywhere}
+.qsum td:last-child{text-align:right; white-space:nowrap; padding-left:10px}
+.qsum .qtot th,.qsum .qtot td{font-size:24px; font-weight:900}
+.qactions{display:flex; flex-wrap:wrap; gap:10px}
+
+.gcats .tbtn{flex:1 1 140px}
+.gcount{color:var(--ink-2)}
+.glist{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr)); gap:14px}
+.gitem{display:flex; gap:14px; align-items:flex-start}
+.gitem > div{min-width:0}
+.gitem h3{margin:0 0 6px}
+.gitem h3::before{display:none}
+.gitem .btn{margin-top:6px; font-size:15px}
+.gic{flex:0 0 56px; height:56px; border-radius:14px; background:var(--teal-chiaro); color:var(--teal); display:flex; align-items:center; justify-content:center; font-size:28px}
+
+@media (max-width:1150px){ .tool .explorer{grid-template-columns:1fr} }
+@media (max-width:760px), (max-height:540px) and (pointer:coarse){
+  .tool{overflow-wrap:anywhere}
+  .dmodes .tbtn{flex:1 1 45%}
+  .qrow{grid-template-columns:1fr 1fr; padding-bottom:10px; border-bottom:1px solid var(--line)}
+  .qrow label:first-child,.qrow .btn{grid-column:1/-1}
+  .qactions .btn{width:100%}
+}
+@media (hover:none){ .toolcard:hover{border-color:transparent} }
+@media print{
+  .hdr,.dpibar,.drawer,.modalbg,.sthead .back,.noprint{display:none !important}
+  html,body,#app,#view{display:block !important; height:auto !important; min-height:0 !important; overflow:visible !important; background:#fff}
+  .station.tool{padding:0}
+  .card{box-shadow:none; padding:0}
+}

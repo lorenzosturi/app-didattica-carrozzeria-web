@@ -40,6 +40,7 @@
     view.innerHTML = '';
     const wrap = LAB.el('div','mapwrap');
     const path = LAB.el('section'); path.id = 'pathbox'; wrap.appendChild(path); LAB.path.render(path);
+    LAB.tools.render(wrap);
     const plan = LAB.el('details','plan'); plan.innerHTML = '<summary>Pianta del laboratorio</summary>';
     const s = svg('svg',{id:'labsvg', viewBox:'0 0 1200 600', preserveAspectRatio:'xMidYMid meet', role:'group', 'aria-label':'Pianta del laboratorio'});
     svg('rect',{x:0,y:0,width:1200,height:600,class:'m-floor'},s);
