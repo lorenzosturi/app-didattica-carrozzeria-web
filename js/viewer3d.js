@@ -66,7 +66,8 @@
 
   const live = new Set();
   let libs;
-  const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
+  const ASSET_V = '?v=20261214.2';
+  const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src+ASSET_V; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
   const MODELS = {home:[['js/vendor/innova-model-1.js','js/vendor/innova-model-2.js','js/vendor/innova-model-3.js','js/vendor/innova-model-4.js'],'LAB_HOME_GLB'], lab:[['js/vendor/car-model.js'],'LAB_CAR_GLB']}, models = {};
   function loadAll(key){
     if(!libs) libs = loadScript('js/vendor/three.bundle.js');
@@ -112,12 +113,12 @@
     const V = (x,y,z)=>new THREE.Vector3(x,y,z);
     const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, opts.pins ? 1.5 : 1.75));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opts.pins ? 1.0 : 1.05;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opts.pins ? 0.92 : 1.05;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(renderer);
-    const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = opts.pins ? 0.92 : 1; pm.dispose();
+    const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = opts.pins ? 0.62 : 1; pm.dispose();
     const hero = !!opts.pins;
     const car = model.scene.clone(true); scene.add(car); car.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(car, true);   // preciso: le ruote sono sterzate
@@ -125,20 +126,20 @@
     car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o);
       if(hero){ o.material = own(o.material.clone()); const m = o.material;
         m.envMapIntensity = 1.1;
-        if(m.name==='Paint'){ m.color.set(0x8a0505); m.metalness = .18; m.clearcoat = .85; m.clearcoatRoughness = .08; m.roughness = .24; m.envMapIntensity = .82; if('specularIntensity' in m) m.specularIntensity = .38; }
+        if(m.name==='Paint'){ m.map = null; m.color.set(0xb00000); m.metalness = .05; m.clearcoat = .9; m.clearcoatRoughness = .06; m.roughness = .18; m.envMapIntensity = .45; if('specularIntensity' in m) m.specularIntensity = .12; if(m.specularColor) m.specularColor.set(0x180000); if('iridescence' in m) m.iridescence = 0; m.needsUpdate = true; }
         else if(m.name==='Glass'){                 // vetro trasparente semplice: la trasmissione vera raddoppia il lavoro del telefono
           m.transmission = 0; m.transparent = true; m.opacity = .3; m.depthWrite = false; m.color.set(0x0c1418); m.roughness = .03; m.envMapIntensity = 1.65; o.castShadow = false; }
         else if(m.roughness < .1){ m.envMapIntensity = 1.45; }   // cromature
       }
     } });
 
-    const sun = new THREE.DirectionalLight(0xfff2df, hero ? 1.85 : 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
+    const sun = new THREE.DirectionalLight(0xfff2df, hero ? 1.35 : 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6;
     Object.assign(sun.shadow.camera, {left:-3.2, right:3.2, top:3.2, bottom:-3.2, near:1, far:12});
     scene.add(sun);
     if(hero){ renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }   // scena ferma: ombra calcolata una volta
-    if(hero){ const fill = new THREE.DirectionalLight(0xdcecff, .42); fill.position.set(4,3,-2); scene.add(fill);
-      const rim = new THREE.DirectionalLight(0xffffff, .8); rim.position.set(2.5,4,-5); scene.add(rim); }
+    if(hero){ const fill = new THREE.DirectionalLight(0xdcecff, .25); fill.position.set(4,3,-2); scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffffff, .45); rim.position.set(2.5,4,-5); scene.add(rim); }
     let blob = null; const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
     floor.rotation.x = -Math.PI/2; floor.position.y = bb.min.y+0.005; floor.receiveShadow = true; scene.add(floor);
     // risorse create qui, da liberare: vedi owned/own sopra
@@ -302,9 +303,9 @@
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', hero ? 'Toyota Innova Zenix in 3D: trascina in ogni direzione, con due dita sul telefono, o usa le frecce per ruotarla' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
+    canvas.setAttribute('aria-label', hero ? 'Toyota Innova Zenix in 3D: trascina con un dito in ogni direzione per ruotarla, o usa le frecce' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
     const controls = new OrbitControls(camera, canvas);
-    canvas.style.touchAction = 'pan-y';   // un dito: orizzontale ruota, verticale scorre la pagina; due dita ruotano anche in verticale
+    canvas.style.touchAction = hero ? 'none' : 'pan-y';   // home: un dito sul modello ruota in ogni direzione; fuori dal modello la pagina scorre
     controls.enablePan = false; controls.minDistance = 2; controls.maxDistance = 16;
     controls.minPolarAngle = hero ? 0.05 : 0; controls.maxPolarAngle = hero ? Math.PI-0.05 : Math.PI*0.52;
     if(hero) controls.touches = {ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.ROTATE};
