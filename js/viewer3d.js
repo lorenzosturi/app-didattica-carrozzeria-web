@@ -1,5 +1,5 @@
 /* ===== VEICOLO 3D =====
-   Three.js locale (js/vendor), modello incorporato in js/vendor/car-model.js, usato in home e nelle postazioni: funziona anche aprendo index.html col doppio clic.
+   Three.js e modelli incorporati in js/vendor: Toyota Innova (innova-model-1..4.js) in home, Car Concept (car-model.js) nelle postazioni. Funziona anche col doppio clic su index.html.
    Si carica solo quando serve. Se WebGL o il modello mancano chi ha montato decide cosa mostrare (opts.onFail).
    LAB.viewer3d.mount(host, opts) → { dent(v), stucco(a), coat(k), cover(zona, attrezzo), clearCovers(), flash(zona), unmount() }
    opts: { zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto', label, pins:[{el, at:[x,y,z], n:[x,y,z]}], onFail }
@@ -65,15 +65,19 @@
   }
 
   const live = new Set();
-  let libs, gltf;
+  let libs;
   const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
-  function loadAll(){
+  const MODELS = {home:[['js/vendor/innova-model-1.js','js/vendor/innova-model-2.js','js/vendor/innova-model-3.js','js/vendor/innova-model-4.js'],'LAB_HOME_GLB'], lab:[['js/vendor/car-model.js'],'LAB_CAR_GLB']}, models = {};
+  function loadAll(key){
     if(!libs) libs = loadScript('js/vendor/three.bundle.js');
-    if(!gltf) gltf = libs.then(()=>loadScript('js/vendor/car-model.js')).then(()=>{
-      const bin = Uint8Array.from(atob(window.LAB_CAR_GLB), c=>c.charCodeAt(0));
+    const [srcs, name] = MODELS[key];
+    if(!models[key]) models[key] = libs.then(()=>srcs.reduce((p,src)=>p.then(()=>loadScript(src)), Promise.resolve())).then(()=>{
+      const s = atob(window[name]), bin = new Uint8Array(s.length);
+      for(let i=0;i<s.length;i++) bin[i] = s.charCodeAt(i);
+      delete window[name];
       return new window.T.GLTFLoader().parseAsync(bin.buffer, '');
-    }).then(g=>{ delete window.LAB_CAR_GLB; return g; });
-    return gltf;
+    });
+    return models[key];
   }
   const hasWebGL = () => { try{ return !!document.createElement('canvas').getContext('webgl2'); }catch(e){ return false; } };
 
@@ -99,7 +103,7 @@
     live.add(h);
     const fail = e => { console.warn('Veicolo 3D non disponibile:', e.message||e); if(dead) return; box.classList.add('failed'); box.innerHTML = ''; host.classList.remove('has3d'); if(opts.onFail) opts.onFail(); };
     if(!hasWebGL()) Promise.resolve().then(()=>fail(new Error('WebGL assente')));
-    else loadAll().then(model=>{ if(!dead) api = build(box, host, opts, zones, state, model); }).catch(fail);
+    else loadAll(opts.pins ? 'home' : 'lab').then(model=>{ if(!dead) api = build(box, host, opts, zones, state, model); }).catch(fail);
     return h;
   }
 
@@ -119,19 +123,20 @@
     const bb = new THREE.Box3().setFromObject(car, true);   // preciso: le ruote sono sterzate
     const meshes = []; const owned = []; const own = x => (owned.push(x), x);
     car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o);
-      if(hero){ o.material = own(o.material.clone()); const n = o.material.name||'';
-        if(/Paint/.test(n)){ o.material.clearcoat = 1; o.material.clearcoatRoughness = .03; o.material.roughness = .16; o.material.metalness = .12; o.material.envMapIntensity = 1.55; }
-        else if(n==='Glass'){ o.material.roughness = .03; o.material.envMapIntensity = 1.65; }
-        else if(/Tire/.test(n)){ o.material.roughness = .74; o.material.envMapIntensity = .55; }
-        else if(/Rim|Mirror|Disc/.test(n)){ o.material.roughness = Math.min(o.material.roughness, .22); o.material.envMapIntensity = 1.45; }
-        else o.material.envMapIntensity = 1.1;
+      if(hero){ o.material = own(o.material.clone()); const m = o.material;
+        m.envMapIntensity = 1.1;
+        if(m.name==='Paint'){ m.clearcoat = 1; m.clearcoatRoughness = .03; m.roughness = .16; m.envMapIntensity = 1.55; }
+        else if(m.name==='Glass'){                 // vetro trasparente semplice: la trasmissione vera raddoppia il lavoro del telefono
+          m.transmission = 0; m.transparent = true; m.opacity = .3; m.depthWrite = false; m.color.set(0x0c1418); m.roughness = .03; m.envMapIntensity = 1.65; o.castShadow = false; }
+        else if(m.roughness < .1){ m.envMapIntensity = 1.45; }   // cromature
       }
     } });
 
     const sun = new THREE.DirectionalLight(0xffffff, hero ? 2.3 : 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
-    sun.shadow.mapSize.set(hero ? 2048 : 1024, hero ? 2048 : 1024); sun.shadow.radius = 6;
+    sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6;
     Object.assign(sun.shadow.camera, {left:-3.2, right:3.2, top:3.2, bottom:-3.2, near:1, far:12});
     scene.add(sun);
+    if(hero){ renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }   // scena ferma: ombra calcolata una volta
     if(hero){ const fill = new THREE.DirectionalLight(0xdcecff, .85); fill.position.set(4,3,-2); scene.add(fill);
       const rim = new THREE.DirectionalLight(0xffffff, 1.35); rim.position.set(2.5,4,-5); scene.add(rim); }
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
@@ -297,7 +302,7 @@
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', hero ? 'Auto in 3D: trascina in orizzontale o usa le frecce per ruotarla' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
+    canvas.setAttribute('aria-label', hero ? 'Toyota Innova Zenix in 3D: trascina in orizzontale o usa le frecce per ruotarla' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
     const controls = new OrbitControls(camera, canvas);
     canvas.style.touchAction = 'pan-y';   // su telefono lo scorrimento verticale della pagina passa attraverso il modello; si ruota trascinando in orizzontale
     controls.enablePan = false; controls.minDistance = 2; controls.maxDistance = 16;

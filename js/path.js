@@ -42,6 +42,7 @@
       fig.className = 'car off'; fig.removeAttribute('aria-label');
       fig.innerHTML = '<p>Vista 3D non disponibile su questo dispositivo. Le sei fasi si aprono dall\'elenco «Il tuo percorso».</p>';
     }});
+    fig.appendChild(LAB.el('figcaption','', 'Toyota Innova Zenix 2023, modello 3D di 3DShowroom (CC BY 4.0), alleggerito.'));
     return fig;
   }
 

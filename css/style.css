@@ -81,6 +81,7 @@ body.lock{overflow:hidden}
 .car{position:relative; margin:0; align-self:start; border-radius:var(--r-l); box-shadow:var(--shadow); overflow:hidden; -webkit-user-select:none; user-select:none}
 .car .v3d-stage{background:radial-gradient(ellipse 78% 58% at 50% 18%, #fff 0%, #0000 68%), linear-gradient(#e8e4dc 0%, #f3f0e9 55%, #8f897e 55.5%, #c9c3b8 100%)}
 .car .v3d-load{display:flex; aspect-ratio:4/3; align-items:center; justify-content:center; background:var(--line); color:var(--ink-2)}
+.car figcaption{padding:8px 14px; background:var(--card); color:var(--ink-2); font-size:12px}
 .car.off{background:var(--card); padding:30px; color:var(--ink-2)}
 .car.off p{margin:0}
 .pin{position:absolute; width:52px; height:52px; margin:-26px 0 0 -26px; padding:0; display:grid; place-items:center; border-radius:50%; border:6px solid transparent; background:var(--st) padding-box; color:#fff; font-size:18px; font-weight:900; box-shadow:inset 0 0 0 3px #fff; filter:drop-shadow(0 3px 6px #0008); transition:transform .15s,opacity .2s; z-index:3}
