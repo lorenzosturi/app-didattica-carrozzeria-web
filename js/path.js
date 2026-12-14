@@ -37,27 +37,50 @@
       b.title = name(id); b.setAttribute('aria-label','Apri la fase '+num(id)+': '+name(id));
       b.onclick = ()=>LAB.openStationView(id); fig.appendChild(b); pins.push({el:b, at:PINS[id][0], n:PINS[id][1]});
     });
-    const COLORS = [['Rosso','#b00000'],['Blu','#0b3d91'],['Verde','#0e6b3a'],['Giallo','#e8a812'],['Arancio','#d35400'],['Grigio','#6b7280'],['Nero','#15181c'],['Bianco','#e8e8e6']];
+    const COLORS = [['Grigio','#6b7280'],['Rosso','#b00000'],['Blu','#0b3d91'],['Verde','#0e6b3a'],['Giallo','#e8a812'],['Arancio','#d35400'],['Nero','#15181c'],['Bianco','#e8e8e6']];
     const FINISHES = [['lucido','Lucido'],['opaco','Opaco'],['metallizzato','Metallizzato']];
     const saved = LAB.store.get('lab.paint', null);
-    const paint = {color: COLORS.some(c=>c[1]===(saved&&saved.color)) ? saved.color : '#b00000',
-                   finish: FINISHES.some(f=>f[0]===(saved&&saved.finish)) ? saved.finish : 'lucido'};
+    // versione 2: il nuovo default grigio metallizzato sostituisce il vecchio rosso lucido salvato automaticamente
+    const paint = {color: saved&&saved.version===2&&/^#[0-9a-f]{6}$/i.test(saved.color||'') ? saved.color.toLowerCase() : '#6b7280',
+                   finish: saved&&saved.version===2&&FINISHES.some(f=>f[0]===saved.finish) ? saved.finish : 'metallizzato'};
     if(car3d) car3d.unmount();   // la home si ridisegna anche al cambio modalità
     car3d = LAB.viewer3d.mount(fig, {view:'hero', pins, paint, onFail:()=>{
       fig.className = 'car off'; fig.removeAttribute('aria-label');
       fig.innerHTML = '<p>Vista 3D non disponibile su questo dispositivo. Le sei fasi si aprono dall\'elenco «Il tuo percorso».</p>';
     }});
-    const bar = LAB.el('div','paintbar');
+    const toggle = LAB.el('button','paint-toggle','<span aria-hidden="true"></span>COLORE');
+    toggle.type='button'; toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-controls','paint-panel');
+    toggle.setAttribute('aria-label','Apri la scelta di colore e finitura della carrozzeria');
+    const bar = LAB.el('div','paintbar'); bar.id='paint-panel'; bar.hidden=true;
     bar.setAttribute('aria-label','Colore e finitura della carrozzeria');
-    const sw = LAB.el('div','swatches'), fin = LAB.el('div','finishes');
-    const apply = ()=>{ LAB.store.set('lab.paint', paint); car3d.paint({...paint});
+    toggle.onclick=()=>{ bar.hidden=!bar.hidden; toggle.setAttribute('aria-expanded',String(!bar.hidden));
+      toggle.setAttribute('aria-label',(bar.hidden?'Apri':'Chiudi')+' la scelta di colore e finitura della carrozzeria'); };
+    const sw = LAB.el('div','swatches'), fin = LAB.el('div','finishes'), rgb = LAB.el('div','rgb');
+    rgb.innerHTML = '<strong>RGB</strong>';
+    const rgbInputs = ['R','G','B'].map((label,i)=>{
+      const row = LAB.el('label','rgb-row','<span>'+label+'</span>');
+      const range = document.createElement('input'); range.type='range'; range.min='0'; range.max='255'; range.step='1';
+      range.setAttribute('aria-label','Canale '+label+' da 0 a 255');
+      const num = document.createElement('input'); num.type='number'; num.min='0'; num.max='255'; num.step='1'; num.inputMode='numeric';
+      num.setAttribute('aria-label','Valore '+label+' da 0 a 255');
+      const set = v=>{ if(v===''||!Number.isFinite(Number(v))) return;
+        const parts=[1,3,5].map(k=>parseInt(paint.color.slice(k,k+2),16));
+        parts[i]=Math.max(0,Math.min(255,Math.round(Number(v))));
+        paint.color='#'+parts.map(x=>x.toString(16).padStart(2,'0')).join(''); apply(); };
+      range.oninput=()=>set(range.value); num.oninput=()=>set(num.value); num.onchange=()=>apply();
+      row.appendChild(range); row.appendChild(num); rgb.appendChild(row); return {range,num};
+    });
+    const apply = ()=>{ LAB.store.set('lab.paint', {version:2,...paint}); car3d.paint({...paint});
+      toggle.querySelector('span').style.background=paint.color;
       sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.c===paint.color)));
-      fin.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.f===paint.finish))); };
+      fin.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.f===paint.finish)));
+      rgbInputs.forEach(({range,num},i)=>{ const v=parseInt(paint.color.slice(1+i*2,3+i*2),16); range.value=v; if(document.activeElement!==num) num.value=v; }); };
     COLORS.forEach(([label,c])=>{ const b = LAB.el('button','swatch'); b.type='button'; b.dataset.c=c; b.style.background=c;
       b.title = label; b.setAttribute('aria-label','Colore '+label); b.onclick=()=>{ paint.color=c; apply(); }; sw.appendChild(b); });
     FINISHES.forEach(([f,label])=>{ const b = LAB.el('button','finish',label); b.type='button'; b.dataset.f=f;
       b.onclick=()=>{ paint.finish=f; apply(); }; fin.appendChild(b); });
-    bar.appendChild(sw); bar.appendChild(fin); fig.appendChild(bar); apply();
+    bar.appendChild(sw); bar.appendChild(fin); bar.appendChild(rgb);
+    fig.appendChild(toggle); fig.appendChild(bar); apply();
     fig.appendChild(LAB.el('figcaption','', 'Toyota Innova Zenix 2023, modello 3D di 3DShowroom (CC BY 4.0), alleggerito.'));
     return fig;
   }

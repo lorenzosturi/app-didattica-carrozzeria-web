@@ -66,7 +66,7 @@
 
   const live = new Set();
   let libs;
-  const ASSET_V = '?v=20261214.4';
+  const ASSET_V = '?v=20261214.5';
   const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src+ASSET_V; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
   const MODELS = {home:[['js/vendor/innova-model-1.js','js/vendor/innova-model-2.js','js/vendor/innova-model-3.js','js/vendor/innova-model-4.js'],'LAB_HOME_GLB'], lab:[['js/vendor/car-model.js'],'LAB_CAR_GLB']}, models = {};
   function loadAll(key){
@@ -88,7 +88,7 @@
     const box = document.createElement('div'); box.className = 'v3d';
     box.innerHTML = '<div class="v3d-load" role="status">CARICAMENTO MODELLO 3D…</div>';
     host.appendChild(box);
-    const state = {dent: opts.dent ? 1 : 0, stucco:0, coat:null, covers:{}, show:null, paint: opts.paint||{color:'#b00000', finish:'lucido'}};
+    const state = {dent: opts.dent ? 1 : 0, stucco:0, coat:null, covers:{}, show:null, paint: opts.paint||{color:'#6b7280', finish:'metallizzato'}};
     let api = null, dead = false;
     const h = {
       dent(v){ state.dent = v; if(api) api.dent(); },
@@ -127,7 +127,7 @@
     car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o);
       if(hero){ o.material = own(o.material.clone()); const m = o.material;
         m.envMapIntensity = 1.1;
-        if(m.name==='Paint'){ m.map = null; m.color.set(0xb00000); m.metalness = .05; m.clearcoat = .9; m.clearcoatRoughness = .06; m.roughness = .18; m.envMapIntensity = .45; if('specularIntensity' in m) m.specularIntensity = .12; if(m.specularColor) m.specularColor.set(0x180000); if('iridescence' in m) m.iridescence = 0; m.needsUpdate = true; }
+        if(m.name==='Paint'){ m.map = null; m.color.set(0x6b7280); m.metalness = .85; m.clearcoat = .6; m.clearcoatRoughness = .12; m.roughness = .32; m.envMapIntensity = 1.1; if('specularIntensity' in m) m.specularIntensity = .5; if(m.specularColor) m.specularColor.set(0x888888); if('iridescence' in m) m.iridescence = 0; m.needsUpdate = true; }
         else if(m.name==='Glass'){                 // vetro trasparente semplice: la trasmissione vera raddoppia il lavoro del telefono
           m.transmission = 0; m.transparent = true; m.opacity = .3; m.depthWrite = false; m.color.set(0x0c1418); m.roughness = .03; m.envMapIntensity = 1.65; o.castShadow = false; }
         else if(m.roughness < .1){ m.envMapIntensity = 1.45; }   // cromature
@@ -140,8 +140,8 @@
       opaco:{metalness:0, roughness:.85, clearcoat:0, clearcoatRoughness:.6, envMapIntensity:.25, specularIntensity:.05},
       metallizzato:{metalness:.85, roughness:.32, clearcoat:.6, clearcoatRoughness:.12, envMapIntensity:1.1, specularIntensity:.5}
     };
-    function applyPaint(){ const f = FINISH[state.paint.finish]||FINISH.lucido;
-      paintMats.forEach(m=>{ m.color.set(state.paint.color||'#b00000'); Object.assign(m, f);
+    function applyPaint(){ const f = FINISH[state.paint.finish]||FINISH.metallizzato;
+      paintMats.forEach(m=>{ m.color.set(state.paint.color||'#6b7280'); Object.assign(m, f);
         if(m.specularColor) m.specularColor.set(state.paint.finish==='metallizzato' ? 0x888888 : 0x180000);
         m.needsUpdate = true; }); }
     applyPaint();

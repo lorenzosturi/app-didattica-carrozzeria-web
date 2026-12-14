@@ -81,13 +81,21 @@ body.lock{overflow:hidden}
 .car{position:relative; margin:0; align-self:start; border-radius:var(--r-l); box-shadow:var(--shadow); overflow:hidden; -webkit-user-select:none; user-select:none}
 .car .v3d-stage{background:#fff}
 .car .v3d-load{display:flex; aspect-ratio:4/3; align-items:center; justify-content:center; background:#fff; color:var(--ink-2)}
-.paintbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:10px 12px; background:#fff; border-top:1px solid var(--line)}
+.paint-toggle{position:absolute; z-index:6; left:8px; top:8px; min-height:48px; display:flex; align-items:center; gap:8px; padding:8px 14px; border:1px solid var(--line-2); border-radius:99px; background:rgba(255,255,255,.96); color:var(--ink); font-weight:900; box-shadow:0 3px 12px #0002}
+.paint-toggle span{width:24px; height:24px; border-radius:50%; border:2px solid #0003; background:#6b7280}
+.paintbar{position:absolute; z-index:6; left:8px; top:64px; width:min(360px,calc(100% - 16px)); max-height:calc(100% - 116px); overflow:auto; display:flex; flex-direction:column; gap:12px; padding:14px; background:rgba(255,255,255,.97); border:1px solid var(--line-2); border-radius:var(--r); box-shadow:0 10px 30px #0003}
+.paintbar[hidden]{display:none}
 .swatches{display:flex; gap:8px; flex-wrap:wrap}
 .swatch{width:44px; height:44px; border-radius:50%; border:2px solid #0003; padding:0}
 .swatch[aria-pressed="true"]{outline:3px solid var(--ink); outline-offset:2px}
 .finishes{display:flex; gap:6px; flex-wrap:wrap}
 .finish{min-height:44px; padding:8px 14px; border-radius:99px; border:2px solid var(--line-2); background:#fff; font-weight:700}
 .finish[aria-pressed="true"]{background:var(--ink); color:#fff; border-color:var(--ink)}
+.rgb{display:grid; gap:8px}
+.rgb-row{display:grid; grid-template-columns:20px 1fr 72px; align-items:center; gap:10px; font-weight:900}
+.rgb-row input[type="range"]{width:100%; min-height:44px; accent-color:var(--ink)}
+.rgb-row input[type="number"]{width:72px; min-height:44px; padding:6px 8px; border:2px solid var(--line-2); border-radius:var(--r-s); font:inherit; font-weight:700}
+.car .v3d-tip{top:auto; bottom:8px}
 .car figcaption{padding:8px 14px; background:var(--card); color:var(--ink-2); font-size:12px}
 .car.off{background:var(--card); padding:30px; color:var(--ink-2)}
 .car.off p{margin:0}
