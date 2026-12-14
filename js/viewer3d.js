@@ -3,7 +3,7 @@
    Si carica solo quando serve. Se WebGL o il modello mancano chi ha montato decide cosa mostrare (opts.onFail).
    LAB.viewer3d.mount(host, opts) → { dent(v), stucco(a), coat(k), cover(zona, attrezzo), clearCovers(), flash(zona), unmount() }
    opts: { zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto', label, pins:[{el, at:[x,y,z], n:[x,y,z]}], onFail }
-   Con "pins" è la vetrina della home: solo rotazione orizzontale, niente zoom né selezione parti, pulsanti HTML ancorati all'auto
+   Con "pins" è la vetrina della home: rotazione completa orizzontale e verticale, niente zoom né selezione parti, pulsanti HTML ancorati all'auto
    (at = frazioni -1..1 dell'ingombro, n = verso in cui guarda la superficie). */
 (function(){
   const LAB = window.LAB;
@@ -112,12 +112,12 @@
     const V = (x,y,z)=>new THREE.Vector3(x,y,z);
     const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, opts.pins ? 1.5 : 1.75));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opts.pins ? 1.16 : 1.05;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opts.pins ? 1.0 : 1.05;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(renderer);
-    const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = opts.pins ? 1.3 : 1; pm.dispose();
+    const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = opts.pins ? 0.92 : 1; pm.dispose();
     const hero = !!opts.pins;
     const car = model.scene.clone(true); scene.add(car); car.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(car, true);   // preciso: le ruote sono sterzate
@@ -125,21 +125,21 @@
     car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o);
       if(hero){ o.material = own(o.material.clone()); const m = o.material;
         m.envMapIntensity = 1.1;
-        if(m.name==='Paint'){ m.clearcoat = 1; m.clearcoatRoughness = .03; m.roughness = .16; m.envMapIntensity = 1.55; }
+        if(m.name==='Paint'){ m.color.set(0x8a0505); m.metalness = .18; m.clearcoat = .85; m.clearcoatRoughness = .08; m.roughness = .24; m.envMapIntensity = .82; if('specularIntensity' in m) m.specularIntensity = .38; }
         else if(m.name==='Glass'){                 // vetro trasparente semplice: la trasmissione vera raddoppia il lavoro del telefono
           m.transmission = 0; m.transparent = true; m.opacity = .3; m.depthWrite = false; m.color.set(0x0c1418); m.roughness = .03; m.envMapIntensity = 1.65; o.castShadow = false; }
         else if(m.roughness < .1){ m.envMapIntensity = 1.45; }   // cromature
       }
     } });
 
-    const sun = new THREE.DirectionalLight(0xffffff, hero ? 2.3 : 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
+    const sun = new THREE.DirectionalLight(0xfff2df, hero ? 1.85 : 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6;
     Object.assign(sun.shadow.camera, {left:-3.2, right:3.2, top:3.2, bottom:-3.2, near:1, far:12});
     scene.add(sun);
     if(hero){ renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }   // scena ferma: ombra calcolata una volta
-    if(hero){ const fill = new THREE.DirectionalLight(0xdcecff, .85); fill.position.set(4,3,-2); scene.add(fill);
-      const rim = new THREE.DirectionalLight(0xffffff, 1.35); rim.position.set(2.5,4,-5); scene.add(rim); }
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
+    if(hero){ const fill = new THREE.DirectionalLight(0xdcecff, .42); fill.position.set(4,3,-2); scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffffff, .8); rim.position.set(2.5,4,-5); scene.add(rim); }
+    let blob = null; const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
     floor.rotation.x = -Math.PI/2; floor.position.y = bb.min.y+0.005; floor.receiveShadow = true; scene.add(floor);
     // risorse create qui, da liberare: vedi owned/own sopra
     if(hero){                                // ombra di contatto morbida sotto l'auto
@@ -148,7 +148,7 @@
       r.addColorStop(0,'rgba(10,8,6,.55)'); r.addColorStop(.65,'rgba(10,8,6,.28)'); r.addColorStop(1,'rgba(10,8,6,0)');
       g.fillStyle = r; g.fillRect(0,0,128,128);
       const s = bb.getSize(V()), c = bb.getCenter(V());
-      const blob = new THREE.Mesh(own(new THREE.PlaneGeometry(s.x*1.5, s.z*1.25)), own(new THREE.MeshBasicMaterial({map:own(new THREE.CanvasTexture(cv)), transparent:true, depthWrite:false})));
+      blob = new THREE.Mesh(own(new THREE.PlaneGeometry(s.x*1.5, s.z*1.25)), own(new THREE.MeshBasicMaterial({map:own(new THREE.CanvasTexture(cv)), transparent:true, depthWrite:false})));
       blob.rotation.x = -Math.PI/2; blob.position.set(c.x, bb.min.y+0.008, c.z); scene.add(blob);
     }
 
@@ -302,11 +302,12 @@
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', hero ? 'Toyota Innova Zenix in 3D: trascina in orizzontale o usa le frecce per ruotarla' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
+    canvas.setAttribute('aria-label', hero ? 'Toyota Innova Zenix in 3D: trascina in ogni direzione, con due dita sul telefono, o usa le frecce per ruotarla' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
     const controls = new OrbitControls(camera, canvas);
-    canvas.style.touchAction = 'pan-y';   // su telefono lo scorrimento verticale della pagina passa attraverso il modello; si ruota trascinando in orizzontale
+    canvas.style.touchAction = 'pan-y';   // un dito: orizzontale ruota, verticale scorre la pagina; due dita ruotano anche in verticale
     controls.enablePan = false; controls.minDistance = 2; controls.maxDistance = 16;
-    controls.maxPolarAngle = Math.PI*0.52;
+    controls.minPolarAngle = hero ? 0.05 : 0; controls.maxPolarAngle = hero ? Math.PI-0.05 : Math.PI*0.52;
+    if(hero) controls.touches = {ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.ROTATE};
     if(hero) controls.enableZoom = false;   // la rotella scorre la pagina
     const VIEWS = {
       porta:{t:V(-0.8,0.5,0.25), d:V(-1,0.24,0.18), w:4.4, h:2},
@@ -320,13 +321,12 @@
       const v = VIEWS[opts.view||'porta'], t = Math.tan(camera.fov*Math.PI/360);
       const d = Math.max(v.h/(2*t), v.w/(2*t*aspect));
       controls.target.copy(v.t); camera.position.copy(v.t).addScaledVector(v.d.clone().normalize(), d);
-      if(hero){ controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI*0.52; }
       controls.update();
-      if(hero) controls.minPolarAngle = controls.maxPolarAngle = controls.getPolarAngle();   // solo rotazione orizzontale
       draw();
     }
-    function turn(a, zoom){
+    function turn(a, zoom, tilt){
       const off = camera.position.clone().sub(controls.target);
+      if(tilt){ const sph = new THREE.Spherical().setFromVector3(off); sph.phi = Math.max(controls.minPolarAngle, Math.min(controls.maxPolarAngle, sph.phi+tilt)); off.setFromSpherical(sph); }
       off.applyAxisAngle(V(0,1,0), a).multiplyScalar(zoom||1);
       off.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance, off.length())));
       camera.position.copy(controls.target).add(off); controls.update(); draw();
@@ -418,20 +418,20 @@
     const stage = document.createElement('div'); stage.className = 'v3d-stage'; box.appendChild(stage);
     stage.appendChild(canvas);
     const ui = document.createElement('div'); ui.className = 'v3d-ui';
-    ui.innerHTML = [['l','Ruota a sinistra','M9 4L5 8l4 4M5 8h8a6 6 0 0 1 0 12h-3'],['r','Ruota a destra','M15 4l4 4-4 4M19 8h-8a6 6 0 0 0 0 12h3'],['in','Ingrandisci','M12 5v14M5 12h14'],['out','Riduci','M5 12h14'],['home','Vista iniziale','M4 11l8-7 8 7M6 10v10h12V10']]
+    ui.innerHTML = [['u','Ruota in alto','M4 15l8-8 8 8'],['d','Ruota in basso','M4 9l8 8 8-8'],['l','Ruota a sinistra','M9 4L5 8l4 4M5 8h8a6 6 0 0 1 0 12h-3'],['r','Ruota a destra','M15 4l4 4-4 4M19 8h-8a6 6 0 0 0 0 12h3'],['in','Ingrandisci','M12 5v14M5 12h14'],['out','Riduci','M5 12h14'],['home','Vista iniziale','M4 11l8-7 8 7M6 10v10h12V10']]
       .filter(b=>!hero || b[0]!=='in' && b[0]!=='out')
       .map(b=>'<button type="button" data-v="'+b[0]+'" aria-label="'+b[1]+'" title="'+b[1]+'"><svg class="ico-s" viewBox="0 0 24 24" aria-hidden="true"><path d="'+b[2]+'"/></svg></button>').join('');
     stage.appendChild(ui);
-    const act = v => { if(v==='l') turn(-0.4); else if(v==='r') turn(0.4); else if(v==='in') turn(0,0.85); else if(v==='out') turn(0,1.18); else home(); };
+    const act = v => { if(v==='u') turn(0,1,-0.35); else if(v==='d') turn(0,1,0.35); else if(v==='l') turn(-0.4); else if(v==='r') turn(0.4); else if(v==='in') turn(0,0.85); else if(v==='out') turn(0,1.18); else home(); };
     ui.onclick = e=>{ e.stopPropagation(); const b = e.target.closest('[data-v]'); if(b) act(b.dataset.v); };
     canvas.addEventListener('keydown', e=>{
-      const k = {ArrowLeft:'l', ArrowRight:'r', '+':'in', '-':'out', Home:'home'}[e.key];
+      const k = {ArrowLeft:'l', ArrowRight:'r', ArrowUp:'u', ArrowDown:'d', '+':'in', '-':'out', Home:'home'}[e.key];
       if(k && !(hero && (k==='in' || k==='out'))){ e.preventDefault(); act(k); }
     });
     const tip = document.createElement('div'); tip.className = 'v3d-tip'; tip.setAttribute('aria-live','polite'); stage.appendChild(tip);
     const mark = document.createElement('div'); mark.className = 'v3d-mark'; mark.textContent = opts.label||''; if(opts.label) stage.appendChild(mark);
     const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
-    const say = id => { tip.textContent = id ? nameOf(id) : hero ? 'TRASCINA ↔ PER RUOTARE' : (coarse ? 'TRASCINA ↔ PER RUOTARE · TOCCA UNA PARTE · SCORRI ↕ PER LA PAGINA' : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
+    const say = id => { tip.textContent = id ? nameOf(id) : hero ? (coarse ? 'TRASCINA ↔ · DUE DITA ↕ PER RUOTARE' : 'TRASCINA IN OGNI DIREZIONE PER RUOTARE') : (coarse ? 'TRASCINA ↔ PER RUOTARE · TOCCA UNA PARTE · SCORRI ↕ PER LA PAGINA' : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
     say(null);
 
     /* elenco parti: alternativa da tastiera e da tocco al clic sul modello */
@@ -486,14 +486,14 @@
     }
 
     let req = 0;
-    function draw(){ if(!req) req = requestAnimationFrame(()=>{ req = 0; renderer.render(scene, camera); placeMark(); }); }
+    function draw(){ if(!req) req = requestAnimationFrame(()=>{ req = 0; const under = hero && camera.position.y < controls.target.y; floor.visible = !under; if(blob) blob.visible = !under; renderer.render(scene, camera); placeMark(); }); }
     const center = bb.getCenter(V()), half = bb.getSize(V()).multiplyScalar(.5);
     function placePins(){
       if(!hero) return;
       const w = stage.clientWidth, hh = stage.clientHeight, view = camera.position.clone().sub(controls.target).normalize();
       const pts = opts.pins.map(pin=>{
         const p = V(...pin.at).multiply(half).add(center).project(camera);
-        pin.el.classList.toggle('far', V(...pin.n).dot(view) < -0.15);   // lato nascosto: attenuato ma sempre cliccabile
+        pin.el.classList.toggle('far', p.z>1 || V(...pin.n).dot(view) < -0.15);   // lato nascosto: attenuato ma sempre cliccabile
         return {x:(p.x+1)/2*w, y:(1-p.y)/2*hh};
       });
       spread(pts, 56, w, hh).forEach((p,i)=>{ opts.pins[i].el.style.left = p.x+'px'; opts.pins[i].el.style.top = p.y+'px'; });
