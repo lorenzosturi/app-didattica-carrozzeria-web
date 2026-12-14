@@ -37,11 +37,27 @@
       b.title = name(id); b.setAttribute('aria-label','Apri la fase '+num(id)+': '+name(id));
       b.onclick = ()=>LAB.openStationView(id); fig.appendChild(b); pins.push({el:b, at:PINS[id][0], n:PINS[id][1]});
     });
+    const COLORS = [['Rosso','#b00000'],['Blu','#0b3d91'],['Verde','#0e6b3a'],['Giallo','#e8a812'],['Arancio','#d35400'],['Grigio','#6b7280'],['Nero','#15181c'],['Bianco','#e8e8e6']];
+    const FINISHES = [['lucido','Lucido'],['opaco','Opaco'],['metallizzato','Metallizzato']];
+    const saved = LAB.store.get('lab.paint', null);
+    const paint = {color: COLORS.some(c=>c[1]===(saved&&saved.color)) ? saved.color : '#b00000',
+                   finish: FINISHES.some(f=>f[0]===(saved&&saved.finish)) ? saved.finish : 'lucido'};
     if(car3d) car3d.unmount();   // la home si ridisegna anche al cambio modalità
-    car3d = LAB.viewer3d.mount(fig, {view:'hero', pins, onFail:()=>{
+    car3d = LAB.viewer3d.mount(fig, {view:'hero', pins, paint, onFail:()=>{
       fig.className = 'car off'; fig.removeAttribute('aria-label');
       fig.innerHTML = '<p>Vista 3D non disponibile su questo dispositivo. Le sei fasi si aprono dall\'elenco «Il tuo percorso».</p>';
     }});
+    const bar = LAB.el('div','paintbar');
+    bar.setAttribute('aria-label','Colore e finitura della carrozzeria');
+    const sw = LAB.el('div','swatches'), fin = LAB.el('div','finishes');
+    const apply = ()=>{ LAB.store.set('lab.paint', paint); car3d.paint({...paint});
+      sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.c===paint.color)));
+      fin.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.f===paint.finish))); };
+    COLORS.forEach(([label,c])=>{ const b = LAB.el('button','swatch'); b.type='button'; b.dataset.c=c; b.style.background=c;
+      b.title = label; b.setAttribute('aria-label','Colore '+label); b.onclick=()=>{ paint.color=c; apply(); }; sw.appendChild(b); });
+    FINISHES.forEach(([f,label])=>{ const b = LAB.el('button','finish',label); b.type='button'; b.dataset.f=f;
+      b.onclick=()=>{ paint.finish=f; apply(); }; fin.appendChild(b); });
+    bar.appendChild(sw); bar.appendChild(fin); fig.appendChild(bar); apply();
     fig.appendChild(LAB.el('figcaption','', 'Toyota Innova Zenix 2023, modello 3D di 3DShowroom (CC BY 4.0), alleggerito.'));
     return fig;
   }

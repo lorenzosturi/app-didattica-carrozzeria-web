@@ -79,8 +79,15 @@ body.lock{overflow:hidden}
 .hero{display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:20px; margin-bottom:40px; align-items:stretch}
 /* auto protagonista: parete della cabina di verniciatura, linea di terra e pavimento */
 .car{position:relative; margin:0; align-self:start; border-radius:var(--r-l); box-shadow:var(--shadow); overflow:hidden; -webkit-user-select:none; user-select:none}
-.car .v3d-stage{background:radial-gradient(ellipse 78% 58% at 50% 18%, #fff 0%, #0000 68%), linear-gradient(#e8e4dc 0%, #f3f0e9 55%, #8f897e 55.5%, #c9c3b8 100%)}
-.car .v3d-load{display:flex; aspect-ratio:4/3; align-items:center; justify-content:center; background:var(--line); color:var(--ink-2)}
+.car .v3d-stage{background:#fff}
+.car .v3d-load{display:flex; aspect-ratio:4/3; align-items:center; justify-content:center; background:#fff; color:var(--ink-2)}
+.paintbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:10px 12px; background:#fff; border-top:1px solid var(--line)}
+.swatches{display:flex; gap:8px; flex-wrap:wrap}
+.swatch{width:44px; height:44px; border-radius:50%; border:2px solid #0003; padding:0}
+.swatch[aria-pressed="true"]{outline:3px solid var(--ink); outline-offset:2px}
+.finishes{display:flex; gap:6px; flex-wrap:wrap}
+.finish{min-height:44px; padding:8px 14px; border-radius:99px; border:2px solid var(--line-2); background:#fff; font-weight:700}
+.finish[aria-pressed="true"]{background:var(--ink); color:#fff; border-color:var(--ink)}
 .car figcaption{padding:8px 14px; background:var(--card); color:var(--ink-2); font-size:12px}
 .car.off{background:var(--card); padding:30px; color:var(--ink-2)}
 .car.off p{margin:0}

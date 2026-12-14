@@ -3,7 +3,7 @@
    Si carica solo quando serve. Se WebGL o il modello mancano chi ha montato decide cosa mostrare (opts.onFail).
    LAB.viewer3d.mount(host, opts) → { dent(v), stucco(a), coat(k), cover(zona, attrezzo), clearCovers(), flash(zona), unmount() }
    opts: { zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto', label, pins:[{el, at:[x,y,z], n:[x,y,z]}], onFail }
-   Con "pins" è la vetrina della home: rotazione completa orizzontale e verticale, niente zoom né selezione parti, pulsanti HTML ancorati all'auto
+   Con "pins" è la vetrina della home: rotazione completa orizzontale e verticale, zoom a pizzico/rotella, niente selezione parti, pulsanti HTML ancorati all'auto
    (at = frazioni -1..1 dell'ingombro, n = verso in cui guarda la superficie). */
 (function(){
   const LAB = window.LAB;
@@ -66,7 +66,7 @@
 
   const live = new Set();
   let libs;
-  const ASSET_V = '?v=20261214.2';
+  const ASSET_V = '?v=20261214.4';
   const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src+ASSET_V; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
   const MODELS = {home:[['js/vendor/innova-model-1.js','js/vendor/innova-model-2.js','js/vendor/innova-model-3.js','js/vendor/innova-model-4.js'],'LAB_HOME_GLB'], lab:[['js/vendor/car-model.js'],'LAB_CAR_GLB']}, models = {};
   function loadAll(key){
@@ -88,7 +88,7 @@
     const box = document.createElement('div'); box.className = 'v3d';
     box.innerHTML = '<div class="v3d-load" role="status">CARICAMENTO MODELLO 3D…</div>';
     host.appendChild(box);
-    const state = {dent: opts.dent ? 1 : 0, stucco:0, coat:null, covers:{}, show:null};
+    const state = {dent: opts.dent ? 1 : 0, stucco:0, coat:null, covers:{}, show:null, paint: opts.paint||{color:'#b00000', finish:'lucido'}};
     let api = null, dead = false;
     const h = {
       dent(v){ state.dent = v; if(api) api.dent(); },
@@ -99,6 +99,7 @@
       flash(z){ if(api) api.flash(z); },
       show(v){ state.show = v; if(api) api.show(); },
       home(){ if(api) api.home(); },
+      paint(v){ state.paint = v; if(api) api.paint(); },
       unmount(){ if(dead) return; dead = true; live.delete(h); if(api) api.dispose(); box.remove(); host.classList.remove('has3d'); }
     };
     live.add(h);
@@ -116,7 +117,7 @@
     renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opts.pins ? 0.92 : 1.05;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    const scene = new THREE.Scene();
+    const scene = new THREE.Scene(); if(opts.pins) scene.background = new THREE.Color(0xffffff);   // home: sfondo totalmente bianco, neutro
     const pm = new THREE.PMREMGenerator(renderer);
     const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = opts.pins ? 0.62 : 1; pm.dispose();
     const hero = !!opts.pins;
@@ -133,6 +134,17 @@
       }
     } });
 
+    const paintMats = meshes.filter(o=>hero && o.material && o.material.name==='Paint').map(o=>o.material);
+    const FINISH = {
+      lucido:{metalness:.05, roughness:.18, clearcoat:.9, clearcoatRoughness:.06, envMapIntensity:.45, specularIntensity:.12},
+      opaco:{metalness:0, roughness:.85, clearcoat:0, clearcoatRoughness:.6, envMapIntensity:.25, specularIntensity:.05},
+      metallizzato:{metalness:.85, roughness:.32, clearcoat:.6, clearcoatRoughness:.12, envMapIntensity:1.1, specularIntensity:.5}
+    };
+    function applyPaint(){ const f = FINISH[state.paint.finish]||FINISH.lucido;
+      paintMats.forEach(m=>{ m.color.set(state.paint.color||'#b00000'); Object.assign(m, f);
+        if(m.specularColor) m.specularColor.set(state.paint.finish==='metallizzato' ? 0x888888 : 0x180000);
+        m.needsUpdate = true; }); }
+    applyPaint();
     const sun = new THREE.DirectionalLight(0xfff2df, hero ? 1.35 : 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6;
     Object.assign(sun.shadow.camera, {left:-3.2, right:3.2, top:3.2, bottom:-3.2, near:1, far:12});
@@ -140,18 +152,10 @@
     if(hero){ renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }   // scena ferma: ombra calcolata una volta
     if(hero){ const fill = new THREE.DirectionalLight(0xdcecff, .25); fill.position.set(4,3,-2); scene.add(fill);
       const rim = new THREE.DirectionalLight(0xffffff, .45); rim.position.set(2.5,4,-5); scene.add(rim); }
-    let blob = null; const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
-    floor.rotation.x = -Math.PI/2; floor.position.y = bb.min.y+0.005; floor.receiveShadow = true; scene.add(floor);
-    // risorse create qui, da liberare: vedi owned/own sopra
-    if(hero){                                // ombra di contatto morbida sotto l'auto
-      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-      const g = cv.getContext('2d'), r = g.createRadialGradient(64,64,8,64,64,64);
-      r.addColorStop(0,'rgba(10,8,6,.55)'); r.addColorStop(.65,'rgba(10,8,6,.28)'); r.addColorStop(1,'rgba(10,8,6,0)');
-      g.fillStyle = r; g.fillRect(0,0,128,128);
-      const s = bb.getSize(V()), c = bb.getCenter(V());
-      blob = new THREE.Mesh(own(new THREE.PlaneGeometry(s.x*1.5, s.z*1.25)), own(new THREE.MeshBasicMaterial({map:own(new THREE.CanvasTexture(cv)), transparent:true, depthWrite:false})));
-      blob.rotation.x = -Math.PI/2; blob.position.set(c.x, bb.min.y+0.008, c.z); scene.add(blob);
-    }
+    let floor = null;
+    if(!hero){ floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
+      floor.rotation.x = -Math.PI/2; floor.position.y = bb.min.y+0.005; floor.receiveShadow = true; scene.add(floor); }
+    // home: niente piano d'appoggio né ombra sul pavimento (ruotando in verticale perderebbero senso)
 
     /* portiera destra: copia infittita in coordinate mondo, per poterla ammaccare */
     const doorSrc = hero ? null : meshes.find(m=>m.name==='BodyDoorRColor1_1');
@@ -303,13 +307,13 @@
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', hero ? 'Toyota Innova Zenix in 3D: trascina con un dito in ogni direzione per ruotarla, o usa le frecce' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
+    canvas.setAttribute('aria-label', hero ? 'Toyota Innova Zenix in 3D: trascina con un dito in ogni direzione per ruotarla, pizzica con due dita o usa la rotella per lo zoom, frecce per ruotare, + e - per lo zoom' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
     const controls = new OrbitControls(camera, canvas);
     canvas.style.touchAction = hero ? 'none' : 'pan-y';   // home: un dito sul modello ruota in ogni direzione; fuori dal modello la pagina scorre
-    controls.enablePan = false; controls.minDistance = 2; controls.maxDistance = 16;
+    controls.enablePan = false; controls.minDistance = hero ? 3 : 2; controls.maxDistance = hero ? 12 : 16; controls.zoomSpeed = 1;
     controls.minPolarAngle = hero ? 0.05 : 0; controls.maxPolarAngle = hero ? Math.PI-0.05 : Math.PI*0.52;
-    if(hero) controls.touches = {ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.ROTATE};
-    if(hero) controls.enableZoom = false;   // la rotella scorre la pagina
+    if(hero) controls.touches = {ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.DOLLY_ROTATE};   // un dito ruota, due dita zoomano (e ruotano)
+    controls.enableZoom = true;   // home: pizzico e rotella zoomano sul veicolo
     const VIEWS = {
       porta:{t:V(-0.8,0.5,0.25), d:V(-1,0.24,0.18), w:4.4, h:2},
       lato:{t:V(-0.5,0.45,0.2), d:V(-1,0.25,0.22), w:5.4, h:2.2},
@@ -420,19 +424,18 @@
     stage.appendChild(canvas);
     const ui = document.createElement('div'); ui.className = 'v3d-ui';
     ui.innerHTML = [['u','Ruota in alto','M4 15l8-8 8 8'],['d','Ruota in basso','M4 9l8 8 8-8'],['l','Ruota a sinistra','M9 4L5 8l4 4M5 8h8a6 6 0 0 1 0 12h-3'],['r','Ruota a destra','M15 4l4 4-4 4M19 8h-8a6 6 0 0 0 0 12h3'],['in','Ingrandisci','M12 5v14M5 12h14'],['out','Riduci','M5 12h14'],['home','Vista iniziale','M4 11l8-7 8 7M6 10v10h12V10']]
-      .filter(b=>!hero || b[0]!=='in' && b[0]!=='out')
       .map(b=>'<button type="button" data-v="'+b[0]+'" aria-label="'+b[1]+'" title="'+b[1]+'"><svg class="ico-s" viewBox="0 0 24 24" aria-hidden="true"><path d="'+b[2]+'"/></svg></button>').join('');
     stage.appendChild(ui);
     const act = v => { if(v==='u') turn(0,1,-0.35); else if(v==='d') turn(0,1,0.35); else if(v==='l') turn(-0.4); else if(v==='r') turn(0.4); else if(v==='in') turn(0,0.85); else if(v==='out') turn(0,1.18); else home(); };
     ui.onclick = e=>{ e.stopPropagation(); const b = e.target.closest('[data-v]'); if(b) act(b.dataset.v); };
     canvas.addEventListener('keydown', e=>{
       const k = {ArrowLeft:'l', ArrowRight:'r', ArrowUp:'u', ArrowDown:'d', '+':'in', '-':'out', Home:'home'}[e.key];
-      if(k && !(hero && (k==='in' || k==='out'))){ e.preventDefault(); act(k); }
+      if(k){ e.preventDefault(); act(k); }
     });
     const tip = document.createElement('div'); tip.className = 'v3d-tip'; tip.setAttribute('aria-live','polite'); stage.appendChild(tip);
     const mark = document.createElement('div'); mark.className = 'v3d-mark'; mark.textContent = opts.label||''; if(opts.label) stage.appendChild(mark);
     const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
-    const say = id => { tip.textContent = id ? nameOf(id) : hero ? (coarse ? 'TRASCINA ↔ · DUE DITA ↕ PER RUOTARE' : 'TRASCINA IN OGNI DIREZIONE PER RUOTARE') : (coarse ? 'TRASCINA ↔ PER RUOTARE · TOCCA UNA PARTE · SCORRI ↕ PER LA PAGINA' : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
+    const say = id => { tip.textContent = id ? nameOf(id) : hero ? (coarse ? 'TRASCINA PER RUOTARE · PIZZICA CON DUE DITA PER LO ZOOM' : 'TRASCINA PER RUOTARE · ROTELLA PER LO ZOOM') : (coarse ? 'TRASCINA ↔ PER RUOTARE · TOCCA UNA PARTE · SCORRI ↕ PER LA PAGINA' : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
     say(null);
 
     /* elenco parti: alternativa da tastiera e da tocco al clic sul modello */
@@ -487,7 +490,7 @@
     }
 
     let req = 0;
-    function draw(){ if(!req) req = requestAnimationFrame(()=>{ req = 0; const under = hero && camera.position.y < controls.target.y; floor.visible = !under; if(blob) blob.visible = !under; renderer.render(scene, camera); placeMark(); }); }
+    function draw(){ if(!req) req = requestAnimationFrame(()=>{ req = 0; if(floor) floor.visible = true; renderer.render(scene, camera); placeMark(); }); }
     const center = bb.getCenter(V()), half = bb.getSize(V()).multiplyScalar(.5);
     function placePins(){
       if(!hero) return;
@@ -520,13 +523,13 @@
     host.classList.add('has3d'); box.classList.add('ready'); size.observe(stage);
 
     return {
-      dent(){ applyDent(); applyStucco(); },
+      dent(){ applyDent(); applyStucco(); }, paint(){ applyPaint(); draw(); },
       stucco:applyStucco, coat:applyCoat, cover, clearCovers, show, home,
       flash(z){ highlight(z); clearTimeout(flashTimer); flashTimer = setTimeout(()=>highlight(null), 450); },
       dispose(){
         cancelAnimationFrame(req); cancelAnimationFrame(moveReq); clearTimeout(flashTimer); size.disconnect(); controls.dispose();
         drop(hi); drop(stucco); Object.values(covers).forEach(drop);
-        owned.forEach(x=>x.dispose()); env.dispose(); floor.geometry.dispose(); floor.material.dispose(); sun.dispose();
+        owned.forEach(x=>x.dispose()); env.dispose(); if(floor){ floor.geometry.dispose(); floor.material.dispose(); } sun.dispose();
         renderer.dispose(); renderer.forceContextLoss();
       }
     };
