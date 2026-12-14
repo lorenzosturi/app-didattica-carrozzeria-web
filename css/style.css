@@ -557,37 +557,39 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
   .btn:active,.tbtn:active,.qopt:active,.dpi:active,.path button:active,.hbtn:active{filter:brightness(.94)}
 }
 
-/* ---- INGRESSO: PORTA DEL LABORATORIO ---- */
-.entrance{--ratio:.56; --door-h:clamp(280px, 100vh - 300px, 660px); display:flex; flex-direction:column; align-items:center; gap:14px; min-height:100%; padding:20px 14px 28px; text-align:center; overflow-x:clip; background:radial-gradient(ellipse 70% 80% at 50% 45%, #384252 0%, var(--graphite) 75%); color:#fff}
-.entrance h2{margin:0; font-size:26px}
-.entrance p{margin:0; font-size:15px; color:#cbd2dc}
-.doorframe{flex:0 0 auto; width:min(88vw, calc(var(--door-h) * var(--ratio))); aspect-ratio:var(--ratio); box-sizing:content-box; border:14px solid #7d8794; border-bottom:8px solid var(--giallo); border-radius:6px 6px 0 0; box-shadow:0 0 0 2px #11161c, 0 24px 50px #0009}
-.doorway{position:relative; width:100%; height:100%; overflow:hidden; perspective:1100px; container-type:inline-size; background:#11161c}
-.inside{position:absolute; inset:0; background:
-  linear-gradient(#fff8 0 0) 50% 9%/46% 1.5% no-repeat,
-  linear-gradient(#fff6 0 0) 50% 17%/30% 1% no-repeat,
-  repeating-linear-gradient(90deg, #0000 0 18%, #0002 18% 19%) 0 100%/100% 34% no-repeat,
-  linear-gradient(#0000 66%, #8d949e 66%, #c9ced5),
-  radial-gradient(ellipse 80% 55% at 50% 38%, #fffdf4, #ffe2ad 45%, #8b7355 100%)}
-.door{position:absolute; inset:0; cursor:pointer; transform-origin:left center; background:linear-gradient(100deg, #2f4a63, #466784 55%, #2b435a); border:2px solid #1a2a3a; transition:transform 1.3s cubic-bezier(.6,0,.3,1) .15s, filter 1.3s ease .15s}
-.door > div{position:absolute}
-.dwin{left:22%; right:22%; top:9%; height:25%; border:5px solid #aeb7c2; border-radius:4px; background:linear-gradient(130deg, #6f8aa3, #cfe0ee 48%, #7e98b0 52%, #56708a)}
-.dsign{left:12%; right:12%; top:39%; padding:3% 0; background:#fff; color:var(--ink); border-bottom:5px solid var(--accent); font-weight:900; font-size:7cqw; line-height:1.2; text-transform:uppercase}
-.dhandle{right:7%; top:54%; width:17%; height:2.2%; border-radius:9px; background:#e3e7ec; box-shadow:0 3px 6px #0007; transform-origin:right center; transition:transform .25s}
-.dkick{left:5%; right:5%; bottom:3%; height:13%; background:linear-gradient(#b9c1cb, #8f99a5); border-radius:3px}
-.door img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
-.entrance.open .door{transform:rotateY(82deg); filter:brightness(.6)}
-.entrance.open .dhandle{transform:rotate(-28deg)}
-.entrance.open .doorframe{animation:walkin .55s ease-in 1.05s forwards}
-@keyframes walkin{to{transform:scale(1.7); opacity:0}}
+/* ---- INGRESSO: PORTA DEL LABORATORIO ----
+   Scena fotografica ritagliata sul telaio vero (720x1120): anta x 10.14%..86.94%, y 9.55%..87.23%.
+   Maniglia a sinistra, cerniere a destra: l'anta si apre verso chi guarda (rotateY positivo con
+   origine sul bordo destro), rivelando l'interno allineato a telaio e soglia. */
+.entrance{position:relative; display:flex; align-items:center; justify-content:center; height:100%; min-height:0; padding:10px; overflow:hidden; background:radial-gradient(ellipse 80% 90% at 50% 42%, #39434f 0%, var(--graphite) 78%); color:#fff}
+.doorframe{position:relative; flex:0 1 auto; width:min(100%, calc((100vh - 150px) * .6429), 560px); width:min(100%, calc((100dvh - 150px) * .6429), 560px); aspect-ratio:720/1120; container-type:inline-size; border-radius:10px; box-shadow:0 24px 60px #000a, 0 0 0 1px #ffffff22}
+.doorway{position:absolute; inset:0; overflow:hidden; border-radius:inherit; perspective:260cqw; perspective-origin:72% 46%; background:#20262e}
+.inside-photo{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(1.01); transition:opacity .25s ease, transform 1.45s cubic-bezier(.45,0,.25,1) .3s}
+.inside-photo.ready{opacity:1}
+.door{position:absolute; left:10.14%; top:9.55%; width:76.81%; height:77.68%; cursor:pointer; transform-origin:100% 50%; transform-style:preserve-3d; will-change:transform; background:linear-gradient(100deg,#59636e,#9aa3ab 55%,#646d76); box-shadow:-3px 0 8px #0007; transition:transform 1.35s cubic-bezier(.55,.02,.25,1) .18s, filter 1.35s ease .18s}
+.leaf-photo{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .25s ease}
+.leaf-photo.ready{opacity:1}
+.door-shade{position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,#0000 45%,#0009 100%); opacity:0; transition:opacity 1.35s ease .18s}
+.entrance-copy{position:absolute; z-index:2; left:50%; top:3.2%; width:max-content; max-width:92%; transform:translateX(-50%); padding:8px 14px; border-radius:14px; background:#191d22b8; text-align:center; pointer-events:none; transition:opacity .35s ease}
+.entrance h2{margin:0; font-size:clamp(19px,5.4cqw,27px); letter-spacing:.01em}
+.entrance p{margin:2px 0 0; font-size:clamp(12px,3.4cqw,15px); color:#d5dbe3}
+.entrance.open .door{transform:rotateY(84deg); filter:brightness(.72) drop-shadow(-16px 10px 14px #0008)}
+.entrance.open .door-shade{opacity:.85}
+.entrance.open .inside-photo{transform:scale(1.09)}
+.entrance.open .entrance-copy,.entrance.open .opendoor{opacity:0; pointer-events:none}
+.entrance.open .doorframe{animation:walkin .6s ease-in 1.15s forwards}
+@keyframes walkin{to{transform:scale(1.45); opacity:0}}
 .mapwrap.arrive{animation:arrive .45s ease-out}
 @keyframes arrive{from{opacity:0; transform:scale(.97)}}
 #pathbox:focus{outline:none}
-.opendoor{min-height:56px; min-width:min(320px,100%); font-size:19px; font-weight:900; text-transform:uppercase; background:var(--accent); border-color:var(--accent); color:var(--ink)}
+.opendoor{position:absolute; z-index:3; left:50%; bottom:max(18px, env(safe-area-inset-bottom)); transform:translateX(-50%); min-height:58px; min-width:min(320px,calc(100vw - 36px)); font-size:19px; font-weight:900; text-transform:uppercase; background:var(--accent); border-color:var(--accent); color:var(--ink); box-shadow:0 12px 30px #0009; transition:opacity .3s ease, filter .15s ease}
 .opendoor:hover{filter:brightness(1.08); border-color:#fff}
 .entrance .opendoor:focus-visible{outline:3px solid var(--giallo)}
-@media (max-width:760px){ .entrance{--door-h:clamp(280px, 100vh - 420px, 600px)} }
-@media (max-height:540px){ .entrance{--door-h:75vh} .entrance .opendoor{order:-1} }
+@media (max-width:760px){
+  .entrance{padding:0}
+  .doorframe{width:min(100vw, calc((100vh - 118px) * .6429)); width:min(100vw, calc((100dvh - 118px) * .6429)); border-radius:0; box-shadow:none}
+}
+@media (max-height:540px){ .doorframe{width:min(100%, calc((100vh - 96px) * .6429)); width:min(100%, calc((100dvh - 96px) * .6429))} }
 
 /* i DPI servono solo durante l'esercitazione */
 body:not(.inex) .dpibar{display:none}

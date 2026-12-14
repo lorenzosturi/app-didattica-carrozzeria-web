@@ -3,7 +3,7 @@
 (function(){
   const LAB = window.LAB; LAB.photos = LAB.photos || {};
   const CHUNK = {
-    'porta':1,'porta-aperta':1,'interno':1,'banco-alto':1,
+    'porta':1,'porta-sfondo':1,'porta-anta':1,'interno':1,'banco-alto':1,
     'carrello':2,'cassetti-cacciaviti':2,'cassetti-chiavi':2,'martelli-tassi':2,'armadio-lattoneria':2,'tiro-lamiera':2,
     'levigatrice':3,'levigatrice-lato':3,'disco-abrasivo':3,'armadio-stucco':3,'detailing':3,
     'banco-morse':4,'armadio-vernici':4,'pistola':4
@@ -15,7 +15,7 @@
     const n = CHUNK[id]; if(!n){ done(null); return; }
     (loading[n] = loading[n] || []).push([id,done]);
     if(loading[n].length > 1) return;
-    const s = document.createElement('script'); s.src = 'js/photos-'+n+'.js?v=20261214.7';
+    const s = document.createElement('script'); s.src = 'js/photos-'+n+'.js?v=20261214.8';
     s.onload = s.onerror = ()=>{ const q = loading[n]; delete loading[n]; q.forEach(([k,cb])=>cb(LAB.photos[k]||null)); };
     document.head.appendChild(s);
   };
