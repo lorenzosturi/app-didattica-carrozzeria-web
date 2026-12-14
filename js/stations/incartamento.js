@@ -3,7 +3,6 @@
    8 fasi: pulizia → fessure → particolari → vetro → superfici ampie → pressa e controlla → vernicia (simulazione) → rimuovi. */
 (function(){
   const LAB = window.LAB, B = LAB.B, R = LAB.R, G = LAB.G, SID = 'incartamento';
-  const NS = 'http://www.w3.org/2000/svg';
 
   /* ---------- Attrezzi ---------- */
   const TOOLS = {
@@ -68,16 +67,19 @@
   function mount(root){
     const ST = {phase:0, tool:null, done:{}, cleaned:false, pressed:false, sprayed:false, alive:true};
     root.innerHTML = '<div class="ex"><div class="card"><h3>PASSI</h3><ul class="steps" id="steps"></ul></div>'+
-      '<div><div id="guide"></div><div class="stagebox photo"><svg id="scene" viewBox="60 380 1440 1080" style="display:block;width:100%;height:auto;background:#222"></svg>'+
+      '<div><div id="guide"></div><div class="stagebox">'+
       '<div class="hud"><div class="pill" id="zname">TOCCA UNA PARTE DELL\'AUTO</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
       '<div class="card pal" id="pal"></div></div>';
     const $ = s => root.querySelector(s);
-    const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); Object.keys(attrs||{}).forEach(k=>e.setAttribute(k, attrs[k])); if(parent) parent.appendChild(e); return e; };
 
     /* ---- FEEDBACK ---- */
     const fbEl = $('#fb');
     const ZLIST = Object.keys(ZONES);
-    const v3 = LAB.viewer3d.mount($('.stagebox'), {zones:ZLIST, view:'lato', dent:true, label:'DA VERNICIARE', onPick:z=>clickZone(z)});
+    const v3 = LAB.viewer3d.mount($('.stagebox'), {zones:ZLIST, view:'lato', dent:true, label:'DA VERNICIARE', onPick:z=>clickZone(z),
+      onHover:n=>{ $('#zname').textContent = n || 'TOCCA UNA PARTE DELL\'AUTO'; },
+      onFail:()=>{ $('.stagebox').innerHTML = '<p class="notice">Modello 3D non disponibile su questo dispositivo: scegli la parte dall\'elenco.</p><div class="v3d-parts">'+
+        ZLIST.map(z=>'<button type="button" data-zone="'+z+'">'+ZONES[z].n+'</button>').join('')+'</div>';
+        $('.stagebox').querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>clickZone(b.dataset.zone)); }});
     function fb(type, html){ fbEl.className = 'fb '+type; fbEl.innerHTML = '<div class="ico">'+LAB.icon(type==='err'?'err':type==='ok'?'ok':'info')+'</div><div>'+html+'</div>'; }
     function err(code, title, msg, key){
       LAB.logError({station:SID, code:code, title:title, msg:msg, penalty:PEN[code]||5, key:key||(code+':'+ST.phase)});
@@ -97,66 +99,6 @@
       return false;
     }
     function refreshNeeded(){ LAB.setNeeded(reqDpi()); }
-
-    /* ---- SCENA (auto di lato) ---- */
-    const S = $('#scene'), ZE = {};
-    // coordinate nella foto originale (2576 x 1932): la scena mostra il ritaglio 60,380 → 1500,1460
-    const PTS = {
-      door:'543,716 947,783 933,1107 537,951',
-      gapF:'938,785 960,788 946,1108 922,1105',
-      gapR:'530,714 556,718 550,953 526,950',
-      handle:'583,767 647,777 644,796 583,790',
-      trim:'548,706 946,774 948,800 548,732',
-      glass:'650,570 790,552 915,700 945,765 633,715',
-      mirror:'736,690 902,698 942,768 860,782 742,745',
-      fender:'962,790 1500,900 1500,1060 1380,990 1180,960 1090,1010 1070,1100 942,1105',
-      rear:'350,700 542,716 537,951 520,940 460,847 409,804 373,820 345,780'
-    };
-    (function build(){
-      const defs = svgEl('defs',{},S);
-      svgEl('image',{href:'img/mustang.jpg',x:60,y:380,width:1440,height:1080,preserveAspectRatio:'none'},S);
-      // gradienti per verniciatura simulata e per l'ammaccatura
-      const gn = svgEl('linearGradient',{id:'gnew',x1:0,y1:0,x2:1,y2:0},defs);
-      svgEl('stop',{offset:'0%','stop-color':'#fff','stop-opacity':.05},gn); svgEl('stop',{offset:'60%','stop-color':'#ff9a9a','stop-opacity':.38},gn); svgEl('stop',{offset:'100%','stop-color':'#fff','stop-opacity':.1},gn);
-      const gd = svgEl('radialGradient',{id:'dentS',cx:'55%',cy:'60%',r:'55%'},defs);
-      svgEl('stop',{offset:'0%','stop-color':'#2a0004','stop-opacity':.55},gd); svgEl('stop',{offset:'60%','stop-color':'#3a0008','stop-opacity':.22},gd); svgEl('stop',{offset:'100%','stop-color':'#3a0008','stop-opacity':0},gd);
-      const gh = svgEl('radialGradient',{id:'dentH',cx:'40%',cy:'35%',r:'55%'},defs);
-      svgEl('stop',{offset:'0%','stop-color':'#fff','stop-opacity':.6},gh); svgEl('stop',{offset:'100%','stop-color':'#fff','stop-opacity':0},gh);
-      const clip = svgEl('clipPath',{id:'doorclip'},defs); svgEl('polygon',{points:PTS.door},clip);
-      // porta da verniciare: contorno + ammaccatura verosimile
-      svgEl('polygon',{points:PTS.door,fill:'none',stroke:'#ffe34d','stroke-width':5,'stroke-dasharray':'18 10','pointer-events':'none'},S);
-      const dent = svgEl('g',{'pointer-events':'none'},S);
-      svgEl('ellipse',{cx:770,cy:965,rx:78,ry:50,transform:'rotate(-8 770 965)',fill:'url(#dentS)'},dent);
-      svgEl('ellipse',{cx:748,cy:945,rx:46,ry:26,transform:'rotate(-8 748 945)',fill:'url(#dentH)'},dent);
-      svgEl('ellipse',{cx:770,cy:965,rx:92,ry:60,transform:'rotate(-8 770 965)',fill:'none',stroke:'#fff','stroke-opacity':.16,'stroke-width':3},dent);
-      ZE.dent = dent;
-      // etichetta con freccia
-      const lbl = svgEl('g',{'pointer-events':'none'},S);
-      svgEl('rect',{x:600,y:812,width:260,height:46,rx:23,fill:'#150f45',opacity:.88},lbl);
-      const t = svgEl('text',{x:730,y:844,'text-anchor':'middle',fill:'#fff','font-weight':900,'font-size':27,'font-family':'Barlow,Arial'},lbl); t.textContent = 'DA VERNICIARE';
-      svgEl('path',{d:'M740 860 L752 915',stroke:'#ffe34d','stroke-width':6,'marker-end':'url(#arr)'},lbl);
-      const mk = svgEl('marker',{id:'arr',markerWidth:8,markerHeight:8,refX:4,refY:4,orient:'auto'},defs); svgEl('path',{d:'M0 0 L8 4 L0 8 Z',fill:'#ffe34d'},mk);
-      ZE.label = lbl;
-      const hit = (id, shape, attrs) => {
-        const ov = svgEl(shape, Object.assign({fill:'transparent', stroke:'none','pointer-events':'none'}, attrs), S);
-        const h = svgEl(shape, Object.assign({fill:'#fff', 'fill-opacity':0, stroke:'transparent','stroke-width':4, 'data-z':id, style:'cursor:pointer'}, attrs), S);
-        h.addEventListener('mouseenter', ()=>{ h.setAttribute('stroke','#ffffff'); h.setAttribute('fill-opacity',.22); $('#zname').textContent = ZONES[id].n; });
-        h.addEventListener('mouseleave', ()=>{ h.setAttribute('stroke','transparent'); h.setAttribute('fill-opacity',0); $('#zname').textContent = 'TOCCA UNA PARTE DELL\'AUTO'; });
-        h.addEventListener('click', ()=>clickZone(id));
-        ZE[id] = {ov:ov, hit:h};
-      };
-      ['gapF','gapR','handle','trim','glass','mirror','fender','rear'].forEach(id=>hit(id,'polygon',{points:PTS[id]}));
-      hit('wheel','ellipse',{cx:1273,cy:1285,rx:180,ry:245});
-      hit('rwheel','ellipse',{cx:476,cy:973,rx:87,ry:150});
-      ZE.spray = svgEl('rect',{x:537,y:700,width:0,height:430,fill:'url(#gnew)','clip-path':'url(#doorclip)','pointer-events':'none'},S);
-    })();
-
-    function paintOverlay(id, tool){
-      const ov = ZE[id].ov, T = TOOLS[tool];
-      ov.setAttribute('fill', T.col); ov.setAttribute('stroke', '#5a4a1f'); ov.setAttribute('stroke-width', 5);
-      ov.setAttribute('fill-opacity', tool==='film'?0.55:tool==='cordolo'?0.95:tool==='carta'?0.9:0.9);
-      if(tool==='nastro' && (id==='handle'||id==='trim')) ov.setAttribute('fill-opacity', 0.9);
-    }
 
     /* ---- LOGICA ---- */
     const zonesOf = ph => Object.keys(ZONES).filter(z=>ZONES[z].ph===ph);
@@ -180,7 +122,7 @@
         err('ATTREZZO','ATTREZZO NON ADATTO: '+Z.n, wrongMsg(z, ST.tool), 'att:'+z+':'+ST.tool);
         return;
       }
-      ST.done[z] = ST.tool; paintOverlay(z, ST.tool); v3.cover(z, ST.tool);
+      ST.done[z] = ST.tool; v3.cover(z, ST.tool);
       fb('ok','BENE: '+B(Z.n)+' MASCHERATA CON '+G(TOOLS[ST.tool].l)+'.');
       advance();
     }
@@ -213,8 +155,6 @@
         if(ST.phase>6) return;
         if(!dpiGate()) return;
         ST.sprayed = true; ST.phase = 7; refreshNeeded();
-        let w = 0; const iv = setInterval(()=>{ w += 14; ZE.spray.setAttribute('width', Math.min(370,w)); if(w>=370||!ST.alive) clearInterval(iv); }, 35); ZE.dent.setAttribute('visibility','hidden');
-        ZE.label.setAttribute('visibility','hidden');
         v3.dent(0); v3.coat('base'); setTimeout(()=>v3.coat('clear'), 900);
         fb('ok','LA PORTA È '+G('VERNICIATA')+' E LE ALTRE PARTI SONO RIMASTE PULITE. ORA TOGLI LA MASCHERATURA NEL MODO GIUSTO.');
         renderAll(); return;
@@ -266,7 +206,6 @@
 
     function finish(){
       ST.phase = 8; ST.alive = true; renderSteps();
-      ['gapF','gapR','handle','trim','mirror','glass','fender','rear','wheel','rwheel'].forEach(z=>{ ZE[z].ov.setAttribute('fill-opacity',0); ZE[z].ov.setAttribute('stroke-opacity',0); });
       v3.clearCovers();
       const errs = LAB.runErrors(SID), v = LAB.state.mode==='verifica', sc = LAB.score(SID);
       const byTitle = {}; errs.forEach(e=>{ byTitle[e.title] = (byTitle[e.title]||0)+1; });
@@ -346,7 +285,7 @@
         'FILM 3M PURPLE PREMIUM PLUS: 4 M × 150 M, 5 M × 120 M, 6 M × 120 M. FILM TESA CON GUIDA DI MISURA OGNI 50 CM',
         'IL PRIMO NASTRO PER MASCHERATURA DI 3M È DEL 1925 (SETTORE AUTOMOTIVE)'
       ],
-      fonti:'3M ITALIA (<a href="https://www.3mitalia.it/3M/it_IT/p/c/nastri/nastri-per-mascherature-e-carta/i/automotive/autocarrozzeria" target="_blank" rel="noopener">NASTRI PER MASCHERATURE</a>) · 3M <a href="https://multimedia.3m.com/mws/media/1860597O/cpc-3m-masking-italian.pdf" target="_blank" rel="noopener">PROCESSO DI MASCHERATURA (SOP)</a> · 3M <a href="https://multimedia.3m.com/mws/media/1515166O/3m-tech-talk-masking.pdf" target="_blank" rel="noopener">TECH TALK</a> · 3M <a href="https://multimedia.3m.com/mws/media/1452752O/3m-automotive-aftermarket.pdf" target="_blank" rel="noopener">SCOTCH 3030</a> · <a href="https://tesa.com/it-it/professional/tesa-4309-pv1.html" target="_blank" rel="noopener">TESA 4309 PV1</a> · <a href="https://www.de-beer.com/bestanden/mattclear/dbr-care_guide_it-def.pdf" target="_blank" rel="noopener">DE BEER</a> · <a href="https://www.nonpaints.com/it/crop-nastro-mascheratura-48-mm" target="_blank" rel="noopener">CROP</a> · <a href="https://www.nonpaints.com/it/finixa-cordolo-spugnoso-17mm-40-metri-ovale" target="_blank" rel="noopener">FINIXA</a> · VEICOLO 3D: CAR CONCEPT © DARMSTADT GRAPHICS GROUP / ERIC CHADWICK, CC BY 4.0 (MODIFICATO) · FOTO DI RISERVA FORNITA DAL DOCENTE'
+      fonti:'3M ITALIA (<a href="https://www.3mitalia.it/3M/it_IT/p/c/nastri/nastri-per-mascherature-e-carta/i/automotive/autocarrozzeria" target="_blank" rel="noopener">NASTRI PER MASCHERATURE</a>) · 3M <a href="https://multimedia.3m.com/mws/media/1860597O/cpc-3m-masking-italian.pdf" target="_blank" rel="noopener">PROCESSO DI MASCHERATURA (SOP)</a> · 3M <a href="https://multimedia.3m.com/mws/media/1515166O/3m-tech-talk-masking.pdf" target="_blank" rel="noopener">TECH TALK</a> · 3M <a href="https://multimedia.3m.com/mws/media/1452752O/3m-automotive-aftermarket.pdf" target="_blank" rel="noopener">SCOTCH 3030</a> · <a href="https://tesa.com/it-it/professional/tesa-4309-pv1.html" target="_blank" rel="noopener">TESA 4309 PV1</a> · <a href="https://www.de-beer.com/bestanden/mattclear/dbr-care_guide_it-def.pdf" target="_blank" rel="noopener">DE BEER</a> · <a href="https://www.nonpaints.com/it/crop-nastro-mascheratura-48-mm" target="_blank" rel="noopener">CROP</a> · <a href="https://www.nonpaints.com/it/finixa-cordolo-spugnoso-17mm-40-metri-ovale" target="_blank" rel="noopener">FINIXA</a> · VEICOLO 3D: TOYOTA INNOVA ZENIX 2023 DI 3DSHOWROOM, CC BY 4.0 (ALLEGGGERITO)'
     }
   };
   LAB.defineStation(def);

@@ -1,5 +1,5 @@
 /* ===== VEICOLO 3D =====
-   Three.js e modelli incorporati in js/vendor: Toyota Innova (innova-model-1..4.js) in home, Car Concept (car-model.js) nelle postazioni. Funziona anche col doppio clic su index.html.
+   Three.js e modello incorporato in js/vendor: la stessa Toyota Innova (innova-model-1..4.js) in home e in tutte le sezioni. Funziona anche col doppio clic su index.html.
    Si carica solo quando serve. Se WebGL o il modello mancano chi ha montato decide cosa mostrare (opts.onFail).
    LAB.viewer3d.mount(host, opts) → { dent(v), stucco(a), coat(k), cover(zona, attrezzo), clearCovers(), flash(zona), unmount() }
    opts: { zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto', label, pins:[{el, at:[x,y,z], n:[x,y,z]}], onFail }
@@ -20,34 +20,45 @@
   };
   const nameOf = id => id.endsWith('_l') ? NAMES[id.slice(0,-2)]+' (SINISTRA)' : NAMES[id];
 
-  /* mesh del modello + punto colpito (coordinate mondo: +Z muso, +Y alto, -X lato destro) → id parte */
+  /* La Innova è una mesh unica senza nomi di parte: la parte si ricava da materiale e posizione
+     (coordinate mondo in metri: +Z muso, +Y alto, -X lato destro, quello su cui si lavora). */
   function classify(mesh, p){
-    let chain = ''; for(let o=mesh; o; o=o.parent) chain += o.name+' ';
+    const mat = (mesh.material && mesh.material.name) || '';
     const side = p.x>0 ? '_l' : '', ax = Math.abs(p.x);
-    let m;
-    if((m = chain.match(/Wheel(Front|Rear)([LR])/))) return (m[1]==='Front'?'wheel':'rwheel')+(m[2]==='L'?'_l':'');
-    if((m = chain.match(/(?:BodyDoor|InteriorDoor)([LR])/))){
-      const s = m[1]==='L'?'_l':'', n = mesh.name+' '+(mesh.parent?mesh.parent.name:'');
-      if(/Handle/.test(n)) return 'handle'+s;
-      if(/Mirror/.test(n)) return 'mirror'+s;
-      if(/WindowGasket/.test(n)) return 'trim'+s;
-      if(/Window/.test(n)) return 'glass'+s;
-      return 'door'+s;
+    if(/shader7[012]$/.test(mat) || (/shader6[13]$/.test(mat) && p.y<0.72 && ax>0.55))
+      return (p.z>0 ? 'wheel' : 'rwheel')+side;
+    if(ax>0.94 && p.y>0.95 && p.y<1.42 && p.z>0.6 && p.z<1.25) return 'mirror'+side;
+    if(mat==='Glass'){
+      if(p.z<-1.72 && ax<0.82) return 'rearwindow';
+      if(p.z>0.42 && ax<0.82) return 'windshield';
+      if(ax>0.55) return (p.z<-0.78 ? 'quarterglass' : 'glass')+side;
+      return null;
     }
-    if(/BodyWindshield/.test(chain)) return 'windshield';
-    if(/BodyRearwindow/.test(chain)) return 'rearwindow';
-    if(/BodyWindowsRearSides/.test(chain)) return 'quarterglass'+side;
-    if(/Taillight|Turnsignals/.test(chain)) return 'taillight';
-    if(/Headlights/.test(chain)) return 'headlight';
-    if(/BodyRoofPanel/.test(chain)) return 'roof';
-    if(/BodyPillars/.test(chain)) return p.y<0.35 ? 'sill'+side : 'pillar'+side;
-    if(/BodyHood/.test(chain)) return p.z>2.2 ? 'bumperF' : ax>0.72 ? 'fender'+side : 'hood';
-    if(/BodyPanelsColor2/.test(chain)) return p.z>1.9 ? 'bumperF' : p.z<-1.55 ? 'bumperR' : 'sill'+side;
-    if(/BodyRearPanelsColor1/.test(chain)) return p.z<-1.75 ? 'bumperR' : ax>0.7 ? 'rear'+side : 'roof';
+    if(p.z>2.02 && p.y>0.72 && p.y<1.14 && ax>0.42 && /shader(55|61|63)$/.test(mat)) return 'headlight';
+    if(p.z<-2.02 && p.y>0.92 && p.y<1.3 && ax>0.4 && /shader(55|65|66|69)$/.test(mat)) return 'taillight';
+    if(ax>0.7 && p.y>1.14 && p.z>-1.95 && p.z<1.12){
+      if(mat==='Glass' || /shader55$/.test(mat)) return (p.z<-0.78 ? 'quarterglass' : 'glass')+side;
+      if(/shader61$/.test(mat)) return 'trim'+side;
+      return 'pillar'+side;
+    }
+    if(mat==='Paint' && p.y>1.58 && ax<0.8 && p.z>-2.05 && p.z<0.68) return 'roof';
+    if(mat==='Paint' && p.z>1.16 && p.y>0.96 && ax<0.8) return 'hood';
+    if(p.z>2.0 && p.y<1.02) return 'bumperF';
+    if(p.z<-2.0 && p.y<1.06) return 'bumperR';
+    if(ax>0.7){
+      if(p.y>1.06 && p.y<1.62 && p.z>-2.0 && p.z<1.15 && mat!=='Paint') return 'pillar'+side;
+      if(p.y>0.94 && p.y<1.06 && ((p.z>0.14 && p.z<0.36) || (p.z>-0.76 && p.z<-0.54))) return 'handle'+side;
+      if(p.y>1.03 && p.y<1.14 && p.z>-1.75 && p.z<1.1) return 'trim'+side;
+      if(p.y<0.4 && p.z>-1.1 && p.z<1.15) return 'sill'+side;
+      if(p.z>=1.08 && p.y>0.32 && p.y<1.14) return 'fender'+side;
+      if(p.z>=0.18 && p.z<1.08 && p.y>0.32 && p.y<1.14) return 'door'+side;
+      if(p.z<0.18 && p.z>-2.05 && p.y>0.32 && p.y<1.14) return 'rear'+side;
+      if(p.y>=1.14 && p.z>-2.0 && p.z<1.15) return 'pillar'+side;
+    }
     return null;
   }
 
-  const DENT = {z:0.13, y:0.5, rz:0.27, ry:0.17, depth:0.08};
+  const DENT = {z:0.62, y:0.72, rz:0.28, ry:0.19, depth:0.07};
   const dentR = p => Math.hypot((p.z-DENT.z)/DENT.rz, (p.y-DENT.y)/DENT.ry);
   const COVER = {nastro:['#e4cc8c',.96,.85], cordolo:['#f2c230',1,.9], film:['#c9b8ee',.62,.12], carta:['#b79566',1,.95], sfuma:['#7fd1bd',.96,.8]};
 
@@ -66,19 +77,19 @@
 
   const live = new Set();
   let libs;
-  const ASSET_V = '?v=20261214.5';
+  const ASSET_V = '?v=20261214.6';
   const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src+ASSET_V; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
-  const MODELS = {home:[['js/vendor/innova-model-1.js','js/vendor/innova-model-2.js','js/vendor/innova-model-3.js','js/vendor/innova-model-4.js'],'LAB_HOME_GLB'], lab:[['js/vendor/car-model.js'],'LAB_CAR_GLB']}, models = {};
-  function loadAll(key){
+  const MODEL = [['js/vendor/innova-model-1.js','js/vendor/innova-model-2.js','js/vendor/innova-model-3.js','js/vendor/innova-model-4.js'],'LAB_HOME_GLB']; let modelPromise = null;
+  function loadAll(){
     if(!libs) libs = loadScript('js/vendor/three.bundle.js');
-    const [srcs, name] = MODELS[key];
-    if(!models[key]) models[key] = libs.then(()=>srcs.reduce((p,src)=>p.then(()=>loadScript(src)), Promise.resolve())).then(()=>{
+    const [srcs, name] = MODEL;
+    if(!modelPromise) modelPromise = libs.then(()=>srcs.reduce((p,src)=>p.then(()=>loadScript(src)), Promise.resolve())).then(()=>{
       const s = atob(window[name]), bin = new Uint8Array(s.length);
       for(let i=0;i<s.length;i++) bin[i] = s.charCodeAt(i);
       delete window[name];
       return new window.T.GLTFLoader().parseAsync(bin.buffer, '');
     });
-    return models[key];
+    return modelPromise;
   }
   const hasWebGL = () => { try{ return !!document.createElement('canvas').getContext('webgl2'); }catch(e){ return false; } };
 
@@ -88,7 +99,8 @@
     const box = document.createElement('div'); box.className = 'v3d';
     box.innerHTML = '<div class="v3d-load" role="status">CARICAMENTO MODELLO 3D…</div>';
     host.appendChild(box);
-    const state = {dent: opts.dent ? 1 : 0, stucco:0, coat:null, covers:{}, show:null, paint: opts.paint||{color:'#6b7280', finish:'metallizzato'}};
+    const savedPaint = LAB.store && LAB.store.get('lab.paint', null);
+    const state = {dent: opts.dent ? 1 : 0, stucco:0, coat:null, covers:{}, show:null, paint: opts.paint||(savedPaint&&savedPaint.version===2&&/^#[0-9a-f]{6}$/i.test(savedPaint.color||'') ? {color:savedPaint.color, finish:savedPaint.finish} : {color:'#6b7280', finish:'metallizzato'})};
     let api = null, dead = false;
     const h = {
       dent(v){ state.dent = v; if(api) api.dent(); },
@@ -105,27 +117,27 @@
     live.add(h);
     const fail = e => { console.warn('Veicolo 3D non disponibile:', e.message||e); if(dead) return; box.classList.add('failed'); box.innerHTML = ''; host.classList.remove('has3d'); if(opts.onFail) opts.onFail(); };
     if(!hasWebGL()) Promise.resolve().then(()=>fail(new Error('WebGL assente')));
-    else loadAll(opts.pins ? 'home' : 'lab').then(model=>{ if(!dead) api = build(box, host, opts, zones, state, model); }).catch(fail);
+    else loadAll().then(model=>{ if(!dead) api = build(box, host, opts, zones, state, model); }).catch(fail);
     return h;
   }
 
   function build(box, host, opts, zones, state, model){
-    const {THREE, OrbitControls, RoomEnvironment, TessellateModifier} = window.T;
+    const {THREE, OrbitControls, RoomEnvironment} = window.T;
     const V = (x,y,z)=>new THREE.Vector3(x,y,z);
     const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, opts.pins ? 1.5 : 1.75));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opts.pins ? 0.92 : 1.05;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.5));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    const scene = new THREE.Scene(); if(opts.pins) scene.background = new THREE.Color(0xffffff);   // home: sfondo totalmente bianco, neutro
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0xffffff);   // ovunque: sfondo totalmente bianco, neutro
     const pm = new THREE.PMREMGenerator(renderer);
-    const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = opts.pins ? 0.62 : 1; pm.dispose();
+    const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = 0.62; pm.dispose();
     const hero = !!opts.pins;
     const car = model.scene.clone(true); scene.add(car); car.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(car, true);   // preciso: le ruote sono sterzate
     const meshes = []; const owned = []; const own = x => (owned.push(x), x);
     car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o);
-      if(hero){ o.material = own(o.material.clone()); const m = o.material;
+      { o.material = own(o.material.clone()); const m = o.material;
         m.envMapIntensity = 1.1;
         if(m.name==='Paint'){ m.map = null; m.color.set(0x6b7280); m.metalness = .85; m.clearcoat = .6; m.clearcoatRoughness = .12; m.roughness = .32; m.envMapIntensity = 1.1; if('specularIntensity' in m) m.specularIntensity = .5; if(m.specularColor) m.specularColor.set(0x888888); if('iridescence' in m) m.iridescence = 0; m.needsUpdate = true; }
         else if(m.name==='Glass'){                 // vetro trasparente semplice: la trasmissione vera raddoppia il lavoro del telefono
@@ -134,7 +146,7 @@
       }
     } });
 
-    const paintMats = meshes.filter(o=>hero && o.material && o.material.name==='Paint').map(o=>o.material);
+    const paintMats = meshes.filter(o=>o.material && o.material.name==='Paint').map(o=>o.material);
     const FINISH = {
       lucido:{metalness:.05, roughness:.18, clearcoat:.9, clearcoatRoughness:.06, envMapIntensity:.45, specularIntensity:.12},
       opaco:{metalness:0, roughness:.85, clearcoat:0, clearcoatRoughness:.6, envMapIntensity:.25, specularIntensity:.05},
@@ -145,58 +157,56 @@
         if(m.specularColor) m.specularColor.set(state.paint.finish==='metallizzato' ? 0x888888 : 0x180000);
         m.needsUpdate = true; }); }
     applyPaint();
-    const sun = new THREE.DirectionalLight(0xfff2df, hero ? 1.35 : 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
+    const sun = new THREE.DirectionalLight(0xfff2df, 1.35); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6;
     Object.assign(sun.shadow.camera, {left:-3.2, right:3.2, top:3.2, bottom:-3.2, near:1, far:12});
     scene.add(sun);
-    if(hero){ renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; }   // scena ferma: ombra calcolata una volta
-    if(hero){ const fill = new THREE.DirectionalLight(0xdcecff, .25); fill.position.set(4,3,-2); scene.add(fill);
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;   // scena ferma: ombra calcolata una volta
+    { const fill = new THREE.DirectionalLight(0xdcecff, .25); fill.position.set(4,3,-2); scene.add(fill);
       const rim = new THREE.DirectionalLight(0xffffff, .45); rim.position.set(2.5,4,-5); scene.add(rim); }
-    let floor = null;
-    if(!hero){ floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
-      floor.rotation.x = -Math.PI/2; floor.position.y = bb.min.y+0.005; floor.receiveShadow = true; scene.add(floor); }
-    // home: niente piano d'appoggio né ombra sul pavimento (ruotando in verticale perderebbero senso)
+    const floor = null;   // niente piano d'appoggio: ruotando in verticale perderebbe senso
 
-    /* portiera destra: copia infittita in coordinate mondo, per poterla ammaccare */
-    const doorSrc = hero ? null : meshes.find(m=>m.name==='BodyDoorRColor1_1');
-    const door = hero ? null : (()=>{
-      const src = doorSrc.geometry.index ? doorSrc.geometry.toNonIndexed() : doorSrc.geometry;
-      let g = new THREE.BufferGeometry();
-      for(const [k,a] of Object.entries(src.attributes)){
-        const arr = new Float32Array(a.count*a.itemSize);
-        for(let i=0;i<a.count;i++) for(let j=0;j<a.itemSize;j++) arr[i*a.itemSize+j] = a.getComponent(i,j);
-        g.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize));
-      }
-      g.applyMatrix4(doorSrc.matrixWorld);
-      g = new TessellateModifier(0.022, 9).modify(g);
-      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1), 3));
-      const mesh = new THREE.Mesh(own(g), own(doorSrc.material.clone()));
-      mesh.material.vertexColors = true;
-      mesh.name = doorSrc.name; mesh.castShadow = true;
-      const holder = new THREE.Group(); holder.name = 'BodyDoorRColor1'; holder.add(mesh); scene.add(holder); holder.updateMatrixWorld(true);
-      doorSrc.visible = false; meshes.splice(meshes.indexOf(doorSrc), 1, mesh);
-      return mesh;
-    })();
-    const pos0 = hero ? [] : door.geometry.attributes.position.array.slice(), nor0 = hero ? [] : door.geometry.attributes.normal.array.slice();
-    const paint0 = hero ? {} : {roughness:door.material.roughness, clearcoat:door.material.clearcoat, metalness:door.material.metalness};
-
-    const depth = (z,y) => DENT.depth*Math.exp(-2.2*(((z-DENT.z)/DENT.rz)**2 + ((y-DENT.y)/DENT.ry)**2));
-    function applyDent(){ if(hero) return;
-      const P = door.geometry.attributes.position, N = door.geometry.attributes.normal, C = door.geometry.attributes.color, k = state.dent, e = 0.004;
+    /* ammaccatura sulla portiera anteriore destra: si deformano i vertici verniciati della Innova
+       (mesh unica: niente pezzo separato). Coordinate mondo ricavate dalla matrice della mesh. */
+    const paintMesh = meshes.find(m=>m.material && m.material.name==='Paint');
+    const dentVerts = [];
+    if(paintMesh && !hero){
+      const P = paintMesh.geometry.attributes.position, v = V();
+      // copia float di posizione/normale: gli attributi originali sono quantizzati e condivisi col modello in cache
+      const pos = new Float32Array(P.count*3), nor = new Float32Array(P.count*3), N = paintMesh.geometry.attributes.normal;
+      for(let i=0;i<P.count;i++){ pos.set([P.getX(i),P.getY(i),P.getZ(i)], i*3); nor.set([N.getX(i),N.getY(i),N.getZ(i)], i*3); }
+      const g = paintMesh.geometry.clone();
+      g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+      g.setAttribute('normal', new THREE.BufferAttribute(nor,3));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(P.count*3).fill(1),3));
+      paintMesh.geometry = own(g); paintMesh.material.vertexColors = true;
+      const inv = new THREE.Matrix4().copy(paintMesh.matrixWorld).invert();
       for(let i=0;i<P.count;i++){
-        const y = pos0[i*3+1], z = pos0[i*3+2], nx = nor0[i*3];
-        P.array[i*3] = pos0[i*3] + k*depth(z,y);
-        // ombreggiatura: la conca si scurisce in basso e prende luce sul bordo alto, così si legge da ogni angolo
-        const q = depth(z,y)/DENT.depth, shade = 1 - k*q*(0.45 + Math.max(-0.45, Math.min(0.4, (DENT.y-y)/DENT.ry*0.6)));
-        C.setXYZ(i, shade, shade, shade);
-        if(nx < -0.2){
-          const hy = k*(depth(z,y+e)-depth(z,y-e))/(2*e), hz = k*(depth(z+e,y)-depth(z-e,y))/(2*e);
-          const n = V(-1, -nor0[i*3+1]/nx + hy, -nor0[i*3+2]/nx + hz).normalize();
-          N.setXYZ(i, n.x, n.y, n.z);
+        v.set(pos[i*3],pos[i*3+1],pos[i*3+2]).applyMatrix4(paintMesh.matrixWorld);
+        if(v.x<-0.78 && dentR(v)<1.35) dentVerts.push({i, x:v.x, y:v.y, z:v.z, px:pos[i*3], py:pos[i*3+1], pz:pos[i*3+2],
+          nx:nor[i*3], ny:nor[i*3+1], nz:nor[i*3+2], inv});
+      }
+    }
+    const depth = (z,y) => DENT.depth*Math.exp(-2.2*(((z-DENT.z)/DENT.rz)**2 + ((y-DENT.y)/DENT.ry)**2));
+    function applyDent(){ if(hero || !paintMesh) return;
+      const P = paintMesh.geometry.attributes.position, N = paintMesh.geometry.attributes.normal,
+            C = paintMesh.geometry.attributes.color, k = state.dent, e = 0.004, v = V(), nm = new THREE.Matrix3().getNormalMatrix(paintMesh.matrixWorld);
+      for(const d of dentVerts){
+        v.set(d.x + k*depth(d.z,d.y), d.y, d.z).applyMatrix4(d.inv);
+        P.setXYZ(d.i, v.x, v.y, v.z);
+        const q = depth(d.z,d.y)/DENT.depth,
+              shade = 1 - k*q*(0.45 + Math.max(-0.45, Math.min(0.4, (DENT.y-d.y)/DENT.ry*0.6)));
+        C.setXYZ(d.i, shade, shade, shade);
+        const wn = V(d.nx,d.ny,d.nz).applyMatrix3(nm).normalize();
+        if(wn.x < -0.2){
+          const hy = k*(depth(d.z,d.y+e)-depth(d.z,d.y-e))/(2*e), hz = k*(depth(d.z+e,d.y)-depth(d.z-e,d.y))/(2*e);
+          const n = V(-1, -wn.y/wn.x + hy, -wn.z/wn.x + hz).normalize();
+          const ln = n.applyMatrix3(new THREE.Matrix3().getNormalMatrix(d.inv)).normalize();
+          N.setXYZ(d.i, ln.x, ln.y, ln.z);
         }
       }
       P.needsUpdate = N.needsUpdate = C.needsUpdate = true;
-      door.geometry.computeBoundingSphere(); door.geometry.computeBoundingBox();
+      paintMesh.geometry.computeBoundingSphere();
     }
 
     /* geometria di una zona = triangoli che le appartengono, spostati di "off" lungo la normale */
@@ -216,7 +226,7 @@
           m.copy(a).add(b).add(c).divideScalar(3);
           const z = classify(mesh, m); if(!z) continue;
           add(z, [mesh, ids]);
-          if(mesh===door && m.x<-0.85){
+          if(z==='door' && m.x<-0.78){
             const r = dentR(m);
             if(r<1) add('dentArea', [mesh, ids]);
             if(r<0.42) add('dentLow', [mesh, ids]);
@@ -225,17 +235,10 @@
       }
       return zoneTris;
     }
-    /* fessure: linea lungo il bordo anteriore e posteriore della portiera */
+    /* fessure: bordi anteriore e posteriore della portiera anteriore destra della Innova */
     function gapCurve(front){
-      const P = door.geometry.attributes.position, pts = [];
-      for(let y=0.2; y<=0.9; y+=0.07){
-        let best = null;
-        for(let i=0;i<P.count;i++){
-          if(Math.abs(P.getY(i)-y)>0.035 || P.getX(i)>-0.85) continue;
-          if(!best || (front ? P.getZ(i)>best.z : P.getZ(i)<best.z)) best = V().fromBufferAttribute(P,i);
-        }
-        if(best) pts.push(best.add(V(-0.012,0,0)));
-      }
+      const z = front ? 1.08 : 0.18, pts = [];
+      for(let y=0.42; y<=1.06; y+=0.08) pts.push(V(-0.925 + 0.02*Math.sin((y-0.42)/0.64*Math.PI), y, z));
       return new THREE.CatmullRomCurve3(pts);
     }
     const gaps = hero ? {} : {gapF:gapCurve(true), gapR:gapCurve(false)};
@@ -295,11 +298,17 @@
       }
       draw();
     }
+    let coatMesh = null;
+    const coatMat = own(new THREE.MeshPhysicalMaterial({transparent:true, opacity:.5, roughness:.6, clearcoat:0, depthWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-3}));
     function applyCoat(){ if(hero) return;
-      const m = door.material;
-      if(state.coat==='base'){ m.roughness = .62; m.clearcoat = 0; m.metalness = .25; }
-      else Object.assign(m, paint0);
-      m.needsUpdate = true; draw();
+      drop(coatMesh); coatMesh = null;
+      if(state.coat){
+        if(state.coat==='base'){ coatMat.color.set(state.paint.color||'#6b7280'); coatMat.opacity = .55; coatMat.roughness = .62; coatMat.clearcoat = 0; }
+        else { coatMat.color.set(0xffffff); coatMat.opacity = .22; coatMat.roughness = .08; coatMat.clearcoat = 1; }
+        coatMat.needsUpdate = true;
+        coatMesh = overlay('door', 0.008, coatMat);
+      }
+      draw();
     }
 
     /* camera e comandi */
@@ -307,18 +316,18 @@
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', hero ? 'Toyota Innova Zenix in 3D: trascina con un dito in ogni direzione per ruotarla, pizzica con due dita o usa la rotella per lo zoom, frecce per ruotare, + e - per lo zoom' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
+    canvas.setAttribute('aria-label', 'Toyota Innova Zenix in 3D: trascina con un dito in ogni direzione per ruotarla, pizzica con due dita o usa la rotella per lo zoom, frecce per ruotare, + e - per lo zoom'+(hero?'':', tocca una parte per sceglierla'));
     const controls = new OrbitControls(camera, canvas);
-    canvas.style.touchAction = hero ? 'none' : 'pan-y';   // home: un dito sul modello ruota in ogni direzione; fuori dal modello la pagina scorre
-    controls.enablePan = false; controls.minDistance = hero ? 3 : 2; controls.maxDistance = hero ? 12 : 16; controls.zoomSpeed = 1;
-    controls.minPolarAngle = hero ? 0.05 : 0; controls.maxPolarAngle = hero ? Math.PI-0.05 : Math.PI*0.52;
-    if(hero) controls.touches = {ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.DOLLY_ROTATE};   // un dito ruota, due dita zoomano (e ruotano)
-    controls.enableZoom = true;   // home: pizzico e rotella zoomano sul veicolo
+    canvas.style.touchAction = 'none';   // un dito sul modello ruota in ogni direzione; fuori dal modello la pagina scorre
+    controls.enablePan = false; controls.minDistance = 2.2; controls.maxDistance = 12; controls.zoomSpeed = 1;
+    controls.minPolarAngle = 0.05; controls.maxPolarAngle = Math.PI-0.05;
+    controls.touches = {ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.DOLLY_ROTATE};   // un dito ruota, due dita zoomano (e ruotano)
+    controls.enableZoom = true;   // pizzico e rotella zoomano sul veicolo
     const VIEWS = {
-      porta:{t:V(-0.8,0.5,0.25), d:V(-1,0.24,0.18), w:4.4, h:2},
-      lato:{t:V(-0.5,0.45,0.2), d:V(-1,0.25,0.22), w:5.4, h:2.2},
-      auto:{t:V(0,0.42,0.2), d:V(-0.9,0.38,0.75), w:6.2, h:2.7},
-      didattica:{t:V(0,0.55,0), d:V(-0.9,0.45,0.75), w:7.6, h:3.6},
+      porta:{t:V(-0.45,0.78,0.62), d:V(-1,0.24,0.3), w:2.6, h:1.9},
+      lato:{t:V(0,0.85,0), d:V(-1,0.22,0.25), w:5.4, h:2.3},
+      auto:{t:V(0,0.8,0), d:V(-0.9,0.38,0.75), w:5.8, h:2.6},
+      didattica:{t:V(0,0.8,0), d:V(-0.9,0.45,0.75), w:6.6, h:3.2},
       hero:{t:V(0,0.55,0), d:V(-0.9,0.34,0.72), w:6.4, h:2.8}
     };
     let aspect = 4/3;
@@ -435,7 +444,7 @@
     const tip = document.createElement('div'); tip.className = 'v3d-tip'; tip.setAttribute('aria-live','polite'); stage.appendChild(tip);
     const mark = document.createElement('div'); mark.className = 'v3d-mark'; mark.textContent = opts.label||''; if(opts.label) stage.appendChild(mark);
     const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
-    const say = id => { tip.textContent = id ? nameOf(id) : hero ? (coarse ? 'TRASCINA PER RUOTARE · PIZZICA CON DUE DITA PER LO ZOOM' : 'TRASCINA PER RUOTARE · ROTELLA PER LO ZOOM') : (coarse ? 'TRASCINA ↔ PER RUOTARE · TOCCA UNA PARTE · SCORRI ↕ PER LA PAGINA' : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
+    const say = id => { tip.textContent = id ? nameOf(id) : (coarse ? 'TRASCINA IN OGNI DIREZIONE · PIZZICA CON DUE DITA PER LO ZOOM'+(hero?'':' · TOCCA UNA PARTE') : 'TRASCINA PER RUOTARE · ROTELLA PER LO ZOOM'+(hero?'':' · CLICCA UNA PARTE')); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
     say(null);
 
     /* elenco parti: alternativa da tastiera e da tocco al clic sul modello */
@@ -505,8 +514,8 @@
     function placeMark(){
       placePins();
       if(!opts.label) return;
-      const p = V(-1.1, DENT.y+DENT.ry, DENT.z).project(camera);
-      mark.style.display = state.dent>0.3 && camera.position.x<-1 && Math.abs(p.x)<1 && Math.abs(p.y)<1 ? 'block' : 'none';
+      const p = V(-1.02, DENT.y+DENT.ry, DENT.z).project(camera);
+      mark.style.display = state.dent>0.3 && camera.position.x<-0.9 && Math.abs(p.x)<1 && Math.abs(p.y)<1 ? 'block' : 'none';
       mark.style.left = (p.x+1)*50+'%'; mark.style.top = (1-p.y)*50+'%';
     }
     let first = true;
@@ -528,7 +537,7 @@
       flash(z){ highlight(z); clearTimeout(flashTimer); flashTimer = setTimeout(()=>highlight(null), 450); },
       dispose(){
         cancelAnimationFrame(req); cancelAnimationFrame(moveReq); clearTimeout(flashTimer); size.disconnect(); controls.dispose();
-        drop(hi); drop(stucco); Object.values(covers).forEach(drop);
+        drop(hi); drop(stucco); drop(coatMesh); Object.values(covers).forEach(drop);
         owned.forEach(x=>x.dispose()); env.dispose(); if(floor){ floor.geometry.dispose(); floor.material.dispose(); } sun.dispose();
         renderer.dispose(); renderer.forceContextLoss();
       }

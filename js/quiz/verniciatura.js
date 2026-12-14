@@ -48,7 +48,7 @@
       'Serve a riscaldare l\'operatore durante le ore passate in cabina',
       'Non serve: basta una maglietta pulita sotto il grembiule',
       'Le tute riutilizzabili o monouso evitano anche fibre sulla vernice.'),
-    Q('Quale colore indica, di solito, la base di un\'auto rossa come la Mustang?',
+    Q('Quale colore indica, di solito, la base di un\'auto rossa?',
       'La base colorata rossa',
       'Il trasparente rosso',
       'Il fondo grigio',

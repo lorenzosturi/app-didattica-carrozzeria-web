@@ -1,69 +1,32 @@
 /* ===== MOTORE "PROVA TECNICA" A FASI (riutilizzabile) =====
-   Usato da Lattoneria e Verniciatura. La scena è la fiancata della Mustang rossa (foto), con la portiera e l'ammaccatura.
+   Usato da Smontaggio, Lattoneria, Levabolli e Verniciatura. La scena è la Toyota Innova 3D, con la portiera e l'ammaccatura.
    cfg = { id, tools:{id:{l,sub}}, dpi:[...], pen:{}, steps:[ ... ], doneTitle, doneText }
    step di tipo 'zone':   { t, txt, tips, kind:'zone', zone:'dentArea'|'dentLow'|'door', ok:['toolId'], wrong:{toolId:'msg'}, wrongDefault, okMsg, fx:{dent,stucco,coat}, dpi:[...] }
    step di tipo 'choice': { t, txt, tips, kind:'choice', q:'domanda', opts:[{t, ok:true|false, msg}], okMsg, dpi:[...] }                  */
 (function(){
-  const LAB = window.LAB, B = LAB.B, R = LAB.R, G = LAB.G, NS = 'http://www.w3.org/2000/svg';
+  const LAB = window.LAB, B = LAB.B, R = LAB.R, G = LAB.G;
   const shuffle = a => { a = a.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; };
-  const DOOR = '543,716 947,783 933,1107 537,951';
 
   LAB.mountProcedure = function(root, cfg){
     const SID = cfg.id, ST = {phase:0, tool:null, alive:true, fx:{}};
     const steps = cfg.steps.map(s=> s.kind==='choice' ? Object.assign({}, s, {opts:shuffle(s.opts)}) : s);
     const PEN = Object.assign({DPI:5, ORDINE:8, ATTREZZO:6, SCELTA:6}, cfg.pen||{});
     root.innerHTML = '<div class="ex"><div class="card"><h3>PASSI</h3><ul class="steps" id="steps"></ul></div>'+
-      '<div><div id="guide"></div><div class="stagebox photo"><svg id="scene" viewBox="60 380 1440 1080" style="display:block;width:100%;height:auto;background:#222"></svg>'+
+      '<div><div id="guide"></div><div class="stagebox">'+
       '<div class="hud"><div class="pill" id="zname">TOCCA UNA PARTE DELLA PORTIERA</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
       '<div class="card pal" id="pal"></div></div>';
     const $ = s => root.querySelector(s);
-    const svgEl = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); Object.keys(attrs||{}).forEach(k=>e.setAttribute(k, attrs[k])); if(parent) parent.appendChild(e); return e; };
     const fbEl = $('#fb');
     /* veicolo 3D: le zone sono le stesse della foto, quindi la logica delle fasi non cambia */
     const usesDent = steps.some(s=>/^dent/.test(s.zone||''));
     const zones = ['door'].concat(cfg.zones||[], usesDent ? ['dentArea','dentLow'] : []);
-    const v3 = LAB.viewer3d.mount($('.stagebox'), {zones, dent:SID!=='verniciatura', label:SID!=='verniciatura'?'AMMACCATURA':'', onPick:z=>clickZone(z)});
+    const v3 = LAB.viewer3d.mount($('.stagebox'), {zones, dent:SID!=='verniciatura', label:SID!=='verniciatura'?'AMMACCATURA':'', onPick:z=>clickZone(z),
+      onHover:n=>{ $('#zname').textContent = n || 'TOCCA UNA PARTE DELLA PORTIERA'; },
+      onFail:()=>{ $('.stagebox').innerHTML = '<p class="notice">Modello 3D non disponibile su questo dispositivo: scegli la parte dall\'elenco.</p><div class="v3d-parts">'+
+        zones.map(z=>'<button type="button" data-zone="'+z+'">'+LAB.viewer3d.nameOf(z)+'</button>').join('')+'</div>';
+        $('.stagebox').querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>clickZone(b.dataset.zone)); }});
     const fb = (type, html) => { fbEl.className = 'fb '+type; fbEl.innerHTML = '<div class="ico">'+LAB.icon(type==='err'?'err':type==='ok'?'ok':'info')+'</div><div>'+html+'</div>'; };
     const err = (code, title, msg, key) => { LAB.logError({station:SID, code:code, title:title, msg:msg, penalty:PEN[code]||5, key:key||(code+':'+ST.phase)}); fb('err','<b class="kr">'+title+'</b><br>'+msg); };
-
-    /* ---- scena ---- */
-    const S = $('#scene'), Z = {};
-    const defs = svgEl('defs',{},S);
-    svgEl('image',{href:'img/mustang.jpg',x:60,y:380,width:1440,height:1080,preserveAspectRatio:'none'},S);
-    const cl = svgEl('clipPath',{id:'dclip'},defs); svgEl('polygon',{points:DOOR},cl);
-    svgEl('polygon',{points:DOOR,fill:'none',stroke:'#ffe34d','stroke-width':5,'stroke-dasharray':'18 10','pointer-events':'none'},S);
-    const gd = svgEl('radialGradient',{id:'pS',cx:'55%',cy:'60%',r:'55%'},defs);
-    svgEl('stop',{offset:'0%','stop-color':'#2a0004','stop-opacity':.55},gd); svgEl('stop',{offset:'60%','stop-color':'#3a0008','stop-opacity':.22},gd); svgEl('stop',{offset:'100%','stop-color':'#3a0008','stop-opacity':0},gd);
-    const gh = svgEl('radialGradient',{id:'pH',cx:'40%',cy:'35%',r:'55%'},defs);
-    svgEl('stop',{offset:'0%','stop-color':'#fff','stop-opacity':.6},gh); svgEl('stop',{offset:'100%','stop-color':'#fff','stop-opacity':0},gh);
-    const gb = svgEl('linearGradient',{id:'pBase',x1:0,y1:0,x2:1,y2:1},defs);
-    svgEl('stop',{offset:'0%','stop-color':'#ff2a2a','stop-opacity':.55},gb); svgEl('stop',{offset:'100%','stop-color':'#c00018','stop-opacity':.55},gb);
-    const gc = svgEl('linearGradient',{id:'pClear',x1:0,y1:0,x2:1,y2:1},defs);
-    svgEl('stop',{offset:'0%','stop-color':'#fff','stop-opacity':.45},gc); svgEl('stop',{offset:'40%','stop-color':'#fff','stop-opacity':.05},gc); svgEl('stop',{offset:'100%','stop-color':'#fff','stop-opacity':.3},gc);
-    const dent = svgEl('g',{'pointer-events':'none'},S);
-    svgEl('ellipse',{cx:770,cy:965,rx:78,ry:50,transform:'rotate(-8 770 965)',fill:'url(#pS)'},dent);
-    svgEl('ellipse',{cx:748,cy:945,rx:46,ry:26,transform:'rotate(-8 748 945)',fill:'url(#pH)'},dent);
-    svgEl('ellipse',{cx:770,cy:965,rx:92,ry:60,transform:'rotate(-8 770 965)',fill:'none',stroke:'#fff','stroke-opacity':.16,'stroke-width':3},dent);
-    const stucco = svgEl('ellipse',{cx:770,cy:965,rx:84,ry:56,transform:'rotate(-8 770 965)',fill:'#f1c9c2',opacity:0,'pointer-events':'none'},S);
-    const coat = svgEl('rect',{x:537,y:700,width:0,height:430,'clip-path':'url(#dclip)','pointer-events':'none',fill:'url(#pBase)'},S);
-    const hit = (id, shape, attrs, name) => {
-      const ov = svgEl(shape, Object.assign({fill:'#ffe34d','fill-opacity':0,stroke:'none','pointer-events':'none'}, attrs), S);
-      const h = svgEl(shape, Object.assign({fill:'#fff','fill-opacity':0,stroke:'transparent','stroke-width':4,'data-z':id,style:'cursor:pointer'}, attrs), S);
-      h.addEventListener('mouseenter', ()=>{ h.setAttribute('stroke','#fff'); h.setAttribute('fill-opacity',.2); $('#zname').textContent = name; });
-      h.addEventListener('mouseleave', ()=>{ h.setAttribute('stroke','transparent'); h.setAttribute('fill-opacity',0); $('#zname').textContent = 'TOCCA UNA PARTE DELLA PORTIERA'; });
-      h.addEventListener('click', ()=>clickZone(id));
-      Z[id] = {ov:ov, hit:h, n:name};
-    };
-    hit('door','polygon',{points:DOOR},'PANNELLO PORTIERA');
-    hit('dentArea','ellipse',{cx:770,cy:965,rx:130,ry:88,transform:'rotate(-8 770 965)'},'ZONA DELL\'AMMACCATURA (AREA DI LAVORO)');
-    hit('dentLow','ellipse',{cx:770,cy:965,rx:52,ry:34,transform:'rotate(-8 770 965)'},'PUNTO PIÙ PROFONDO DELL\'AMMACCATURA');
-    const XZ = {handle:['583,767 647,777 644,796 583,790','MANIGLIA ESTERNA'], trim:['548,706 946,774 948,800 548,732','MODANATURA / GUARNIZIONE'], glass:['650,570 790,552 915,700 945,765 633,715','VETRO'], mirror:['736,690 902,698 942,768 860,782 742,745','SPECCHIETTO'], fender:['962,790 1500,900 1500,1060 1380,990 1180,960 1090,1010 1070,1100 942,1105','PARAFANGO ANTERIORE']};
-    (cfg.zones||[]).forEach(id=>{ if(XZ[id]) hit(id,'polygon',{points:XZ[id][0]},XZ[id][1]); });
-    const lbl = svgEl('g',{'pointer-events':'none'},S);
-    svgEl('rect',{x:600,y:812,width:260,height:46,rx:23,fill:'#150f45',opacity:.88},lbl);
-    const t = svgEl('text',{x:730,y:844,'text-anchor':'middle',fill:'#fff','font-weight':900,'font-size':27,'font-family':'Barlow,Arial'},lbl); t.textContent = 'AMMACCATURA';
-    svgEl('path',{d:'M740 860 L752 915',stroke:'#ffe34d','stroke-width':6,'marker-end':'url(#arrP)'},lbl);
-    const mk = svgEl('marker',{id:'arrP',markerWidth:8,markerHeight:8,refX:4,refY:4,orient:'auto'},defs); svgEl('path',{d:'M0 0 L8 4 L0 8 Z',fill:'#ffe34d'},mk);
 
     function applyFx(fx){
       if(!fx) return;
@@ -71,13 +34,6 @@
       if(fx.stucco!=null) v3.stucco(fx.stucco);
       if(fx.coat) v3.coat(fx.coat);
       if(fx.flash) v3.flash(fx.flash);
-      if(fx.dent!=null) dent.setAttribute('opacity', fx.dent);
-      if(fx.stucco!=null){ stucco.setAttribute('opacity', fx.stucco); }
-      if(fx.coat){
-        coat.setAttribute('fill', fx.coat==='clear' ? 'url(#pClear)' : 'url(#pBase)'); coat.setAttribute('width',0);
-        let w = 0; const iv = setInterval(()=>{ w += 16; coat.setAttribute('width', Math.min(410,w)); if(w>=410||!ST.alive) clearInterval(iv); }, 30);
-      }
-      if(fx.flash){ const o = Z[fx.flash].ov; o.setAttribute('fill-opacity',.5); setTimeout(()=>o.setAttribute('fill-opacity',0), 450); }
     }
 
     /* ---- DPI ---- */

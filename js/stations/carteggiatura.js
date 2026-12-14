@@ -1,5 +1,5 @@
 /* ===== POSTAZIONE 4 - CARTEGGIATURA E STUCCATURA (COMPLETA) =====
-   Porta rossa smontata su cavalletti. Fasi:
+   Portiera della Toyota Innova smontata su cavalletti (simulazione 2D del pannello, modello 3D sopra). Fasi:
    0 sgrassaggio, 1 carteggia danno (P80-P120), 2 sgrassaggio finale, 3 dosaggio stucco, 4 miscela,
    5 stesura con spatola, 6 essiccazione, 7 spia, 8 livellamento, 9 affinamento, 10 finitura, 11 fine.
    Fonti: KMK Refinish, The Care, Stardust Colors, CROP/Nonpaints, documentazione tecnica 3M/Norton. */
@@ -84,12 +84,15 @@
         '<div class="card"><h3>PASSI</h3><ul class="steps" id="steps"></ul></div>'+
         '<div>'+
           '<div id="guide"></div>'+
+          '<div class="vehicle3d"></div>'+
           '<div class="stagebox"><canvas id="cv" width="'+W+'" height="'+H+'"></canvas><div class="hud" id="hud"></div><div id="ovl"></div></div>'+
           '<div class="fb" id="fb" role="status" aria-live="polite"></div>'+
         '</div>'+
         '<div class="card pal" id="pal"></div>'+
       '</div>';
     const $ = s => root.querySelector(s);
+    const v3 = LAB.viewer3d.mount($('.vehicle3d'), {view:'porta', zones:['door','dentArea','dentLow'], dent:true, label:'AMMACCATURA',
+      onFail:()=>{ $('.vehicle3d').innerHTML = '<p class="notice">Modello 3D non disponibile su questo dispositivo: la simulazione del pannello resta qui sotto.</p>'; }});
     const cv = $('#cv'), ctx = cv.getContext('2d', {willReadFrequently:true});
     const fbEl = $('#fb'), ovl = $('#ovl');
 
@@ -128,14 +131,10 @@
     const gx0 = Math.floor((DEF.cx-210)/CELL), gx1 = Math.ceil((DEF.cx+210)/CELL), gy0 = Math.floor((DEF.cy-135)/CELL), gy1 = Math.ceil((DEF.cy+135)/CELL);
     const rx0 = gx0*CELL, ry0 = gy0*CELL, rw = (gx1-gx0)*CELL, rh = (gy1-gy0)*CELL;
 
-    /* ---- sfondo statico: officina, cavalletti, porta rossa ---- */
+    /* ---- sfondo statico disegnato: officina, cavalletti, portiera nel colore scelto ---- */
     const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
     drawBackground(bg.getContext('2d'));
     let baseData = bg.getContext('2d').getImageData(rx0,ry0,rw,rh).data;
-    // foto reale della portiera (Mustang rossa): sostituisce lo sfondo disegnato appena caricata
-    const photo = new Image();
-    photo.onload = function(){ if(!ST.alive) return; const c = bg.getContext('2d'); c.drawImage(photo,0,0,W,H); baseData = c.getImageData(rx0,ry0,rw,rh).data; dirty = true; };
-    photo.src = window.LAB_DOOR_BG || '';   // data URL: un file caricato da file:// bloccherebbe il canvas
     const regionImg = ctx.createImageData(rw,rh);
 
     function drawBackground(c){
@@ -146,7 +145,8 @@
       // sagoma porta
       const body = new Path2D(); body.roundRect(60,190,840,288,28);
       const frame = new Path2D(); frame.moveTo(100,196); frame.lineTo(200,62); frame.lineTo(715,62); frame.lineTo(862,196); frame.closePath();
-      g = c.createLinearGradient(0,60,0,478); g.addColorStop(0,'#e53935'); g.addColorStop(.45,'#d32f2f'); g.addColorStop(1,'#a81f1f');
+      const savedPaint = LAB.store.get('lab.paint', null), doorColor = savedPaint&&savedPaint.version===2&&/^#[0-9a-f]{6}$/i.test(savedPaint.color||'') ? savedPaint.color : '#6b7280';
+      g = c.createLinearGradient(0,60,0,478); g.addColorStop(0,doorColor); g.addColorStop(.45,doorColor); g.addColorStop(1,'#22262c');
       c.save(); c.shadowColor='#0006'; c.shadowBlur=18; c.shadowOffsetY=8; c.fillStyle=g; c.fill(body); c.fill(frame); c.restore();
       c.fillStyle = g; c.fill(body); c.fill(frame);
       // vano finestrino (vetro smontato) con guarnizione
@@ -723,7 +723,7 @@
 
     // smontaggio: chiamato da LAB.openStationView
     def.unmount = function(){
-      ST.alive = false; cancelAnimationFrame(raf); LAB.off('dpi', onDpi); LAB.setNeeded([]);
+      ST.alive = false; cancelAnimationFrame(raf); v3.unmount(); LAB.off('dpi', onDpi); LAB.setNeeded([]);
     };
   }
 
@@ -773,7 +773,7 @@
         '<a href="https://the-care.it/it/blog/come-stuccare-lauto-guida-passo-dopo-passo-n64" target="_blank" rel="noopener">THE CARE - COME STUCCARE L\'AUTO</a> · '+
         '<a href="https://www.stardustcolors.it/content/276-riempire" target="_blank" rel="noopener">STARDUST COLORS - COME USARE LO STUCCO</a> · '+
         '<a href="https://www.nonpaints.com/it/blog/post/stucco-da-carrozzeria-quale-stucco-mi-serve-e-come-si-fa" target="_blank" rel="noopener">CROP / NONPAINTS - STUCCO DA CARROZZERIA</a> · '+
-        '<a href="https://www.3mitalia.it/3M/it_IT/collision-repair-it/processi-di-riparazione-e-finitura-dei-veicoli/carteggiatura-auto/" target="_blank" rel="noopener">3M ITALIA - CARTEGGIATURA AUTO (+ DOCUMENTAZIONE TECNICA 3M E NORTON)</a> · VEICOLO 3D: CAR CONCEPT © DARMSTADT GRAPHICS GROUP / ERIC CHADWICK, CC BY 4.0 (MODIFICATO) · FOTO DI RISERVA FORNITA DAL DOCENTE'
+        '<a href="https://www.3mitalia.it/3M/it_IT/collision-repair-it/processi-di-riparazione-e-finitura-dei-veicoli/carteggiatura-auto/" target="_blank" rel="noopener">3M ITALIA - CARTEGGIATURA AUTO (+ DOCUMENTAZIONE TECNICA 3M E NORTON)</a> · VEICOLO 3D: TOYOTA INNOVA ZENIX 2023 DI 3DSHOWROOM, CC BY 4.0 (ALLEGGGERITO)'
     },
     mount: mount
   };

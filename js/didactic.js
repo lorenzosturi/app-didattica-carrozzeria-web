@@ -111,7 +111,7 @@
     };
 
     car = LAB.viewer3d.mount(stage, {view:'didattica', onPick:id=>{ if(s.mode==='damage'){ s.part = id; update(); } },
-      onFail:()=>{ car = null; stage.innerHTML = '<img src="img/mustang.jpg" alt="Fiancata di un\'auto (immagine di riserva)"><p class="notice">Modello 3D non disponibile: parti, zone e danni sono descritti qui accanto.</p>'; }});
+      onFail:()=>{ car = null; stage.innerHTML = '<p class="notice">Modello 3D non disponibile su questo dispositivo: parti, zone e danni sono descritti qui accanto.</p>'; }});
     update();
   }
 

@@ -476,7 +476,7 @@
       'Danneggiare il motore e il cablaggio della centralina',
       'Nessun rischio, perché il cavo è sempre lungo abbastanza',
       'Il cavo di apertura collega la maniglia alla serratura.'),
-    Q('Come si pianifica lo smontaggio di una Mustang come quella dell\'esercizio?',
+    Q('Come si pianifica lo smontaggio di una Toyota Innova come quella dell\'esercizio?',
       'Seguendo la procedura del costruttore, con foto, protezioni e ordine delle fasi',
       'Smontando a caso e fotografando solo alla fine, quando si rimonta',
       'Smontando tutto il veicolo per essere sicuri di non dimenticare nulla',
