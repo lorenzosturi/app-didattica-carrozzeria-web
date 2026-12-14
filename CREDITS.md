@@ -10,14 +10,7 @@
   tolte le varianti colore, texture ridotte a 1024 px in WebP, geometria quantizzata.
   In app la portiera destra è infittita per mostrare l'ammaccatura.
 - File: `models/car-concept.glb`, copia incorporata `js/vendor/car-model.js`, render `js/vendor/door-bg.js`.
-
-## Auto realistica in home
-- **City car (Car Park and Road Vehicle Fleet)** — 3DAssets.dev
-- Licenza: **CC0 1.0 Universal** — https://creativecommons.org/publicdomain/zero/1.0/ (attribuzione non richiesta)
-- Fonte: https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-city-car-033e3215
-- Design generico originale, senza marchi, badge o targhe. Scaricato il 2026-12-14, nessuna modifica alla geometria.
-- File: `models/city-car.glb` (1.022.376 byte), copia incorporata `js/vendor/city-car-model.js` per uso offline.
-  In home porta i pulsanti 1-6 delle fasi; il modello didattico sopra resta nelle postazioni e negli strumenti.
+  È anche l'auto della home, con i pulsanti 1-6 delle fasi e luci/materiali da showroom regolati in `js/viewer3d.js`.
 
 ## Librerie
 - **three.js** r170 (licenza MIT, `js/vendor/three.LICENSE.txt`): three, GLTFLoader, OrbitControls, RoomEnvironment,

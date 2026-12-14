@@ -79,7 +79,7 @@ body.lock{overflow:hidden}
 .hero{display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:20px; margin-bottom:40px; align-items:stretch}
 /* auto protagonista: parete della cabina di verniciatura, linea di terra e pavimento */
 .car{position:relative; margin:0; align-self:start; border-radius:var(--r-l); box-shadow:var(--shadow); overflow:hidden; -webkit-user-select:none; user-select:none}
-.car .v3d-stage{background:radial-gradient(ellipse 70% 55% at 50% 22%, #fff 0%, #0000 70%), linear-gradient(#dcd8d0 0%, #ece9e3 56%, #a9a398 56.5%, #cfcac1 100%)}
+.car .v3d-stage{background:radial-gradient(ellipse 78% 58% at 50% 18%, #fff 0%, #0000 68%), linear-gradient(#e8e4dc 0%, #f3f0e9 55%, #8f897e 55.5%, #c9c3b8 100%)}
 .car .v3d-load{display:flex; aspect-ratio:4/3; align-items:center; justify-content:center; background:var(--line); color:var(--ink-2)}
 .car.off{background:var(--card); padding:30px; color:var(--ink-2)}
 .car.off p{margin:0}

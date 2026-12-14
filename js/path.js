@@ -19,12 +19,12 @@
   /* dove sta il pulsante di ogni fase sull'auto 3D: [posizione in frazioni dell'ingombro, verso della superficie].
      x -1 = fianco destro, y 1 = tetto, z 1 = muso (vedi LAB.viewer3d, opzione pins) */
   const PINS = {
-    smontaggio:   [[-.95,.3,.25],  [-1,0,0]],
-    lattoneria:   [[-1,-.35,-.05], [-1,0,0]],
-    levabolli:    [[0,1,-.2],      [0,1,0]],
-    carteggiatura:[[-.95,0,-.65],  [-1,0,0]],
-    incartamento: [[-.3,-.45,1],   [0,0,1]],
-    verniciatura: [[0,.15,.68],    [0,1,0]]
+    smontaggio:   [[-.98,.25,.1],  [-1,0,0]],
+    lattoneria:   [[-1,-.3,-.25],  [-1,0,0]],
+    levabolli:    [[0,.92,-.15],   [0,1,0]],
+    carteggiatura:[[-.95,-.05,-.72],[-1,0,0]],
+    incartamento: [[-.35,-.35,.98],[0,0,1]],
+    verniciatura: [[0,.35,.62],    [0,1,0]]
   };
 
   let car3d = null;

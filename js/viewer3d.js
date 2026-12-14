@@ -1,5 +1,5 @@
 /* ===== VEICOLO 3D =====
-   Three.js locale (js/vendor), modelli incorporati in js/vendor (city-car-model.js per la home, car-model.js didattico): funziona anche aprendo index.html col doppio clic.
+   Three.js locale (js/vendor), modello incorporato in js/vendor/car-model.js, usato in home e nelle postazioni: funziona anche aprendo index.html col doppio clic.
    Si carica solo quando serve. Se WebGL o il modello mancano chi ha montato decide cosa mostrare (opts.onFail).
    LAB.viewer3d.mount(host, opts) → { dent(v), stucco(a), coat(k), cover(zona, attrezzo), clearCovers(), flash(zona), unmount() }
    opts: { zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto', label, pins:[{el, at:[x,y,z], n:[x,y,z]}], onFail }
@@ -65,17 +65,15 @@
   }
 
   const live = new Set();
-  let libs, gltf, gltfHero;
+  let libs, gltf;
   const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
-  function loadAll(hero){
+  function loadAll(){
     if(!libs) libs = loadScript('js/vendor/three.bundle.js');
-    const parse = (key, done) => loadScript(hero ? 'js/vendor/city-car-model.js' : 'js/vendor/car-model.js').then(()=>{
-      const bin = Uint8Array.from(atob(window[key]), c=>c.charCodeAt(0));
+    if(!gltf) gltf = libs.then(()=>loadScript('js/vendor/car-model.js')).then(()=>{
+      const bin = Uint8Array.from(atob(window.LAB_CAR_GLB), c=>c.charCodeAt(0));
       return new window.T.GLTFLoader().parseAsync(bin.buffer, '');
-    }).then(g=>{ done(g); delete window[key]; });
-    if(hero){ if(!gltfHero) gltfHero = libs.then(()=>parse('LAB_CITY_CAR_GLB', g=>{ gltfHero = g; })); return Promise.resolve(gltfHero).then(()=>gltfHero); }
-    if(!gltf) gltf = libs.then(()=>parse('LAB_CAR_GLB', g=>{ gltf = g; }));
-    return Promise.resolve(gltf).then(()=>gltf);
+    }).then(g=>{ delete window.LAB_CAR_GLB; return g; });
+    return gltf;
   }
   const hasWebGL = () => { try{ return !!document.createElement('canvas').getContext('webgl2'); }catch(e){ return false; } };
 
@@ -101,7 +99,7 @@
     live.add(h);
     const fail = e => { console.warn('Veicolo 3D non disponibile:', e.message||e); if(dead) return; box.classList.add('failed'); box.innerHTML = ''; host.classList.remove('has3d'); if(opts.onFail) opts.onFail(); };
     if(!hasWebGL()) Promise.resolve().then(()=>fail(new Error('WebGL assente')));
-    else loadAll(!!opts.pins).then(model=>{ if(!dead) api = build(box, host, opts, zones, state, model); }).catch(fail);
+    else loadAll().then(model=>{ if(!dead) api = build(box, host, opts, zones, state, model); }).catch(fail);
     return h;
   }
 
@@ -109,26 +107,36 @@
     const {THREE, OrbitControls, RoomEnvironment, TessellateModifier} = window.T;
     const V = (x,y,z)=>new THREE.Vector3(x,y,z);
     const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 1.75));
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, opts.pins ? 1.5 : 1.75));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = opts.pins ? 1.16 : 1.05;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(renderer);
-    const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; pm.dispose();
+    const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = opts.pins ? 1.3 : 1; pm.dispose();
     const hero = !!opts.pins;
     const car = model.scene.clone(true); scene.add(car); car.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(car, true);   // preciso: le ruote sono sterzate
-    const meshes = []; car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o); } });
+    const meshes = []; const owned = []; const own = x => (owned.push(x), x);
+    car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o);
+      if(hero){ o.material = own(o.material.clone()); const n = o.material.name||'';
+        if(/Paint/.test(n)){ o.material.clearcoat = 1; o.material.clearcoatRoughness = .03; o.material.roughness = .16; o.material.metalness = .12; o.material.envMapIntensity = 1.55; }
+        else if(n==='Glass'){ o.material.roughness = .03; o.material.envMapIntensity = 1.65; }
+        else if(/Tire/.test(n)){ o.material.roughness = .74; o.material.envMapIntensity = .55; }
+        else if(/Rim|Mirror|Disc/.test(n)){ o.material.roughness = Math.min(o.material.roughness, .22); o.material.envMapIntensity = 1.45; }
+        else o.material.envMapIntensity = 1.1;
+      }
+    } });
 
-    const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024,1024); sun.shadow.radius = 6;
+    const sun = new THREE.DirectionalLight(0xffffff, hero ? 2.3 : 1.1); sun.position.set(-2.5, 6, 2); sun.castShadow = true;
+    sun.shadow.mapSize.set(hero ? 2048 : 1024, hero ? 2048 : 1024); sun.shadow.radius = 6;
     Object.assign(sun.shadow.camera, {left:-3.2, right:3.2, top:3.2, bottom:-3.2, near:1, far:12});
     scene.add(sun);
+    if(hero){ const fill = new THREE.DirectionalLight(0xdcecff, .85); fill.position.set(4,3,-2); scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffffff, 1.35); rim.position.set(2.5,4,-5); scene.add(rim); }
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
     floor.rotation.x = -Math.PI/2; floor.position.y = bb.min.y+0.005; floor.receiveShadow = true; scene.add(floor);
-    const owned = [];                        // risorse create qui, da liberare
-    const own = x => (owned.push(x), x);
+    // risorse create qui, da liberare: vedi owned/own sopra
     if(hero){                                // ombra di contatto morbida sotto l'auto
       const cv = document.createElement('canvas'); cv.width = cv.height = 128;
       const g = cv.getContext('2d'), r = g.createRadialGradient(64,64,8,64,64,64);
@@ -300,7 +308,7 @@
       lato:{t:V(-0.5,0.45,0.2), d:V(-1,0.25,0.22), w:5.4, h:2.2},
       auto:{t:V(0,0.42,0.2), d:V(-0.9,0.38,0.75), w:6.2, h:2.7},
       didattica:{t:V(0,0.55,0), d:V(-0.9,0.45,0.75), w:7.6, h:3.6},
-      hero:{t:V(0,0.68,0), d:V(-0.85,0.32,0.75), w:4.5, h:2.3}
+      hero:{t:V(0,0.55,0), d:V(-0.9,0.34,0.72), w:6.4, h:2.8}
     };
     let aspect = 4/3;
     function home(){
