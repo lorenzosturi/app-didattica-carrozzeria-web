@@ -84,7 +84,7 @@
     function show(part){
       const base = part.replace(/_l$/,''), ids = PARTS[base]||[];
       info.innerHTML = '<h3>'+LAB.viewer3d.nameOf(part)+'</h3><p>'+(ids.length?'SI LAVORA NELLE POSTAZIONI:':'PARTE DI RIFERIMENTO: NESSUNA PROVA DEDICATA.')+'</p>';
-      ids.forEach(id=>{ const d = LAB.stations[id], b = LAB.el('button','btn', LAB.icon(id)+d.num+'. '+d.short); b.onclick = ()=>LAB.openStationView(id); info.appendChild(b); });
+      ids.forEach(id=>{ const d = LAB.stations[id], b = LAB.el('button','btn', LAB.icon(id)+d.num+'. '+d.short); b.dataset.st = id; b.onclick = ()=>LAB.openStationView(id); info.appendChild(b); });
     }
     // il modello (8 MB) si carica solo quando la sezione sta per comparire
     const start = ()=>LAB.viewer3d.mount(stage, {view:'auto', list:['door','fender','hood','bumperF','roof','mirror','handle','glass','wheel','rear','bumperR','headlight'], onPick:show,

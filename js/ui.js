@@ -219,12 +219,13 @@
     LAB.stopCurrent();
     st.stationId = id; st.view = 'station'; st.exerciseActive = false; st.needed = []; st.lastStation = id; document.body.classList.remove('inex');
     const view = $('#view'); view.innerHTML = '';
-    const box = LAB.el('div','station');
+    const box = LAB.el('div','station'); box.dataset.st = id;
     const head = LAB.el('div','sthead');
     const back = LAB.el('button','btn back','<span aria-hidden="true">←</span> Torna al percorso'); back.onclick = ()=>LAB.showMap();
     head.appendChild(back);
     const badge = LAB.el('span','badge'); head.appendChild(badge);
-    head.appendChild(LAB.el('h2',null,'<span class="num">FASE '+def.num+' DI 6</span> '+def.name));
+    const h2 = LAB.el('h2',null,'<span class="num">FASE '+def.num+' DI 6</span> '+def.name); h2.dataset.num = def.num;
+    head.appendChild(h2);
     const tabs = LAB.el('div','tabs'); tabs.setAttribute('role','group'); tabs.setAttribute('aria-label','Passi della fase');
     const tS = LAB.el('button','on'), tE = LAB.el('button');
     const hasQuiz = !!(LAB.quizData && LAB.quizData[id]);

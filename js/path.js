@@ -16,6 +16,19 @@
     verniciatura:'Applicare fondo, base e trasparente in sicurezza.'
   };
   const mine = () => LAB.store.get('lab.results', []).filter(r=>(r.student||'')===LAB.student && r.mode===LAB.state.mode);
+  /* punto di lavoro di ogni fase sulla foto img/mustang.jpg, in % (se cambia la foto vanno rifatti) */
+  const PINS = {smontaggio:[38,37], lattoneria:[49,58], levabolli:[67,12], carteggiatura:[74,55], incartamento:[81,26], verniciatura:[92,44]};
+
+  function vehicle(){
+    const fig = LAB.el('figure','car','<img src="img/mustang.jpg" width="1200" height="900" alt="Auto rossa di riferimento con i punti di lavoro delle sei fasi">');
+    LAB.order.forEach(id=>{
+      const nx = P.next(), b = LAB.el('button','pin '+P.status(id)+(nx&&nx.sid===id?' next':''), P.status(id)==='done' ? '✓' : String(num(id)));
+      b.type = 'button'; b.dataset.st = id; b.style.left = PINS[id][0]+'%'; b.style.top = PINS[id][1]+'%';
+      b.title = name(id); b.setAttribute('aria-label','Apri la fase '+num(id)+': '+name(id));
+      b.onclick = ()=>LAB.openStationView(id); fig.appendChild(b);
+    });
+    return fig;
+  }
 
   const P = LAB.path = {
     done(sid){
@@ -90,27 +103,28 @@
          {label:'TORNA AL PERCORSO', fn:()=>LAB.showMap()}]);
     },
 
-    /* home: saluto, "Continua da qui", avanzamento e le 6 fasi */
+    /* home: saluto con anello, veicolo, "Continua da qui" e le 6 fasi */
     render(box){
       const n = P.count(), next = P.next(), LABEL = {done:'✓ COMPLETATA', cur:'IN CORSO', todo:'DA FARE'};
       const mode = LAB.state.mode==='verifica' ? 'Verifica' : 'Lezione';
-      box.innerHTML = '<header class="greet"><p class="eyebrow">Modalità '+mode+'</p>'+
+      // anello a sei segmenti: ognuno si colora quando la sua fase è completata
+      const ring = LAB.order.map((id,i)=>(P.status(id)==='done'?'var(--st-'+id+')':'var(--line-2)')+' '+(i*60+3)+'deg '+(i*60+57)+'deg, #0000 0 '+(i*60+63)+'deg').join(',');
+      box.innerHTML = '<header class="greet"><div>'+
         '<h2>'+(LAB.student ? 'Ciao, '+esc(LAB.student) : 'Benvenuto in officina')+'</h2>'+
-        '<p>Sei fasi, dalla portiera smontata alla vernice finita.</p></header>';
-      const hero = LAB.el('div','hero'), now = LAB.el('div'); box.appendChild(hero); hero.appendChild(now);
+        '<p>Modalità '+mode+': sei fasi, dalla portiera smontata alla vernice finita.</p></div>'+
+        '<div class="ring" style="background:conic-gradient(from -3deg,#0000 0 3deg,'+ring+')" role="progressbar" aria-label="Fasi completate" aria-valuemin="0" aria-valuemax="6" aria-valuenow="'+n+'"><span><b>'+n+'</b>di 6</span></div></header>';
+      const hero = LAB.el('div','hero'), now = LAB.el('div'); box.appendChild(hero); hero.appendChild(vehicle()); hero.appendChild(now);
+      if(next) now.dataset.st = next.sid;
       if(!next) P.nowBox(now, '<strong>Percorso completato</strong>Controlla il riepilogo, poi esporta o termina.', 'VEDI IL RIEPILOGO FINALE', P.summary, 'Continua da qui');
       else {
         const started = P.status(next.sid)==='cur';
         P.nowBox(now, '<em>Fase '+num(next.sid)+' di 6</em><strong>'+name(next.sid)+'</strong>'+LEARN[next.sid],
           (started?'Riprendi':'Inizia')+' la fase '+num(next.sid), ()=>LAB.openStationView(next.sid, next.tab), 'Continua da qui');
       }
-      hero.appendChild(LAB.el('div','progresscard',
-        '<div class="ring" style="--p:'+n+'" role="progressbar" aria-label="Fasi completate" aria-valuemin="0" aria-valuemax="6" aria-valuenow="'+n+'"><span>'+n+'/6</span></div>'+
-        '<p><strong>Il tuo avanzamento</strong>'+n+' di 6 fasi completate<br>Da completare: '+(6-n)+'</p>'));
       box.appendChild(LAB.el('h3','sect','Il tuo percorso'));
       const ol = LAB.el('ol','path');
       LAB.order.forEach(id=>{
-        const s = P.status(id), d = P.done(id), li = LAB.el('li',s);
+        const s = P.status(id), d = P.done(id), li = LAB.el('li',s); li.dataset.st = id;
         const mark = (label, v) => '<span class="mark'+(v?' ok':'')+'">'+(v?'✓ ':'○ ')+label+'<span class="sr">: '+(v?'fatto':'da fare')+'</span></span>';
         const b = LAB.el('button', s, '<span class="n">'+(s==='done'?'✓':num(id))+'</span><span class="ic">'+LAB.icon(id)+'</span>'+
           '<span class="t">'+name(id)+'<small>'+LEARN[id]+'</small></span>'+

@@ -16,7 +16,7 @@
   TessellateModifier uniti in `js/vendor/three.bundle.js`.
 
 ## Immagini
-- `img/mustang.jpg`: foto fornita dal docente, usata solo se il 3D non è disponibile; marchi e scritte coperti.
+- `img/mustang.jpg`: foto fornita dal docente, mostrata in home con i punti delle sei fasi e usata al posto del 3D se non è disponibile; marchi e scritte coperti.
 - `img/door.jpg`, `materiali-originali/`: sorgenti del docente, non mostrati dall'app (contengono marchi).
 
 ## Font
