@@ -16,17 +16,32 @@
     verniciatura:'Applicare fondo, base e trasparente in sicurezza.'
   };
   const mine = () => LAB.store.get('lab.results', []).filter(r=>(r.student||'')===LAB.student && r.mode===LAB.state.mode);
-  /* punto di lavoro di ogni fase sulla foto img/mustang.jpg, in % (se cambia la foto vanno rifatti) */
-  const PINS = {smontaggio:[38,37], lattoneria:[49,58], levabolli:[67,12], carteggiatura:[74,55], incartamento:[81,26], verniciatura:[92,44]};
+  /* dove sta il pulsante di ogni fase sull'auto 3D: [posizione in frazioni dell'ingombro, verso della superficie].
+     x -1 = fianco destro, y 1 = tetto, z 1 = muso (vedi LAB.viewer3d, opzione pins) */
+  const PINS = {
+    smontaggio:   [[-.95,.3,.25],  [-1,0,0]],
+    lattoneria:   [[-1,-.35,-.05], [-1,0,0]],
+    levabolli:    [[0,1,-.2],      [0,1,0]],
+    carteggiatura:[[-.95,0,-.65],  [-1,0,0]],
+    incartamento: [[-.3,-.45,1],   [0,0,1]],
+    verniciatura: [[0,.15,.68],    [0,1,0]]
+  };
 
+  let car3d = null;
   function vehicle(){
-    const fig = LAB.el('figure','car','<img src="img/mustang.jpg" width="1200" height="900" alt="Auto rossa di riferimento con i punti di lavoro delle sei fasi">');
+    const fig = LAB.el('figure','car'), pins = [];
+    fig.setAttribute('aria-label','Auto in 3D con i punti di lavoro delle sei fasi');
     LAB.order.forEach(id=>{
       const nx = P.next(), b = LAB.el('button','pin '+P.status(id)+(nx&&nx.sid===id?' next':''), P.status(id)==='done' ? '✓' : String(num(id)));
-      b.type = 'button'; b.dataset.st = id; b.style.left = PINS[id][0]+'%'; b.style.top = PINS[id][1]+'%';
+      b.type = 'button'; b.dataset.st = id;
       b.title = name(id); b.setAttribute('aria-label','Apri la fase '+num(id)+': '+name(id));
-      b.onclick = ()=>LAB.openStationView(id); fig.appendChild(b);
+      b.onclick = ()=>LAB.openStationView(id); fig.appendChild(b); pins.push({el:b, at:PINS[id][0], n:PINS[id][1]});
     });
+    if(car3d) car3d.unmount();   // la home si ridisegna anche al cambio modalità
+    car3d = LAB.viewer3d.mount(fig, {view:'hero', pins, onFail:()=>{
+      fig.className = 'car off'; fig.removeAttribute('aria-label');
+      fig.innerHTML = '<p>Vista 3D non disponibile su questo dispositivo. Le sei fasi si aprono dall\'elenco «Il tuo percorso».</p>';
+    }});
     return fig;
   }
 

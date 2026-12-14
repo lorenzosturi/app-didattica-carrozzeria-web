@@ -88,7 +88,7 @@
     }
     // il modello (8 MB) si carica solo quando la sezione sta per comparire
     const start = ()=>LAB.viewer3d.mount(stage, {view:'auto', list:['door','fender','hood','bumperF','roof','mirror','handle','glass','wheel','rear','bumperR','headlight'], onPick:show,
-      onFail:()=>{ stage.innerHTML = '<img src="img/mustang.jpg" alt="Fiancata di un\'auto rossa (immagine di riserva: visualizzazione 3D non disponibile)">'; }});
+      onFail:()=>{ stage.innerHTML = '<p class="notice">Vista 3D non disponibile. Le postazioni si aprono dall\'elenco «Il tuo percorso».</p>'; info.hidden = true; }});
     if(window.IntersectionObserver){
       const io = new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); if(stage.isConnected) start(); } }, {rootMargin:'300px'});
       io.observe(stage);

@@ -1,8 +1,10 @@
 /* ===== VEICOLO 3D =====
-   Three.js locale (js/vendor), modello CarConcept incorporato in js/vendor/car-model.js: funziona anche aprendo index.html col doppio clic.
-   Si carica solo quando serve. Se WebGL o il modello mancano resta la scena a foto già presente.
+   Three.js locale (js/vendor), modelli incorporati in js/vendor (city-car-model.js per la home, car-model.js didattico): funziona anche aprendo index.html col doppio clic.
+   Si carica solo quando serve. Se WebGL o il modello mancano chi ha montato decide cosa mostrare (opts.onFail).
    LAB.viewer3d.mount(host, opts) → { dent(v), stucco(a), coat(k), cover(zona, attrezzo), clearCovers(), flash(zona), unmount() }
-   opts: { zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto', label } */
+   opts: { zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto', label, pins:[{el, at:[x,y,z], n:[x,y,z]}], onFail }
+   Con "pins" è la vetrina della home: solo rotazione orizzontale, niente zoom né selezione parti, pulsanti HTML ancorati all'auto
+   (at = frazioni -1..1 dell'ingombro, n = verso in cui guarda la superficie). */
 (function(){
   const LAB = window.LAB;
 
@@ -49,18 +51,31 @@
   const dentR = p => Math.hypot((p.z-DENT.z)/DENT.rz, (p.y-DENT.y)/DENT.ry);
   const COVER = {nastro:['#e4cc8c',.96,.85], cordolo:['#f2c230',1,.9], film:['#c9b8ee',.62,.12], carta:['#b79566',1,.95], sfuma:['#7fd1bd',.96,.8]};
 
-  const live = new Set();
-  let libs, gltf;
-  const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
-  function loadAll(){
-    if(!libs){
-      libs = loadScript('js/vendor/three.bundle.js').then(()=>loadScript('js/vendor/car-model.js')).then(()=>{
-        const bin = Uint8Array.from(atob(window.LAB_CAR_GLB), c=>c.charCodeAt(0));
-        return new window.T.GLTFLoader().parseAsync(bin.buffer, '');
-      }).then(g=>{ gltf = g; delete window.LAB_CAR_GLB; });
-      libs.catch(()=>{ libs = null; });
+  /* allontana i punti troppo vicini (così ogni pulsante resta toccabile) e li tiene dentro il riquadro */
+  function spread(pts, min, w, h){
+    const keep = p => { p.x = Math.max(26, Math.min(w-26, p.x)); p.y = Math.max(26, Math.min(h-26, p.y)); };
+    pts.forEach(keep);
+    for(let k=0;k<60;k++) for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+      const a = pts[i], b = pts[j], dx = b.x-a.x, dy = b.y-a.y, d = Math.hypot(dx,dy);
+      if(d>=min) continue;
+      const ux = d ? dx/d : Math.cos(j), uy = d ? dy/d : Math.sin(j), m = (min-d)/2;
+      a.x -= ux*m; a.y -= uy*m; b.x += ux*m; b.y += uy*m; keep(a); keep(b);
     }
-    return libs;
+    return pts;
+  }
+
+  const live = new Set();
+  let libs, gltf, gltfHero;
+  const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
+  function loadAll(hero){
+    if(!libs) libs = loadScript('js/vendor/three.bundle.js');
+    const parse = (key, done) => loadScript(hero ? 'js/vendor/city-car-model.js' : 'js/vendor/car-model.js').then(()=>{
+      const bin = Uint8Array.from(atob(window[key]), c=>c.charCodeAt(0));
+      return new window.T.GLTFLoader().parseAsync(bin.buffer, '');
+    }).then(g=>{ done(g); delete window[key]; });
+    if(hero){ if(!gltfHero) gltfHero = libs.then(()=>parse('LAB_CITY_CAR_GLB', g=>{ gltfHero = g; })); return Promise.resolve(gltfHero).then(()=>gltfHero); }
+    if(!gltf) gltf = libs.then(()=>parse('LAB_CAR_GLB', g=>{ gltf = g; }));
+    return Promise.resolve(gltf).then(()=>gltf);
   }
   const hasWebGL = () => { try{ return !!document.createElement('canvas').getContext('webgl2'); }catch(e){ return false; } };
 
@@ -86,11 +101,11 @@
     live.add(h);
     const fail = e => { console.warn('Veicolo 3D non disponibile:', e.message||e); if(dead) return; box.classList.add('failed'); box.innerHTML = ''; host.classList.remove('has3d'); if(opts.onFail) opts.onFail(); };
     if(!hasWebGL()) Promise.resolve().then(()=>fail(new Error('WebGL assente')));
-    else loadAll().then(()=>{ if(!dead) api = build(box, host, opts, zones, state); }).catch(fail);
+    else loadAll(!!opts.pins).then(model=>{ if(!dead) api = build(box, host, opts, zones, state, model); }).catch(fail);
     return h;
   }
 
-  function build(box, host, opts, zones, state){
+  function build(box, host, opts, zones, state, model){
     const {THREE, OrbitControls, RoomEnvironment, TessellateModifier} = window.T;
     const V = (x,y,z)=>new THREE.Vector3(x,y,z);
     const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
@@ -101,7 +116,8 @@
     const scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(renderer);
     const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; pm.dispose();
-    const car = gltf.scene.clone(true); scene.add(car); car.updateMatrixWorld(true);
+    const hero = !!opts.pins;
+    const car = model.scene.clone(true); scene.add(car); car.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(car, true);   // preciso: le ruote sono sterzate
     const meshes = []; car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o); } });
 
@@ -111,12 +127,21 @@
     scene.add(sun);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(14,14), new THREE.ShadowMaterial({opacity:.28}));
     floor.rotation.x = -Math.PI/2; floor.position.y = bb.min.y+0.005; floor.receiveShadow = true; scene.add(floor);
-
-    /* portiera destra: copia infittita in coordinate mondo, per poterla ammaccare */
     const owned = [];                        // risorse create qui, da liberare
     const own = x => (owned.push(x), x);
-    const doorSrc = meshes.find(m=>m.name==='BodyDoorRColor1_1');
-    const door = (()=>{
+    if(hero){                                // ombra di contatto morbida sotto l'auto
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const g = cv.getContext('2d'), r = g.createRadialGradient(64,64,8,64,64,64);
+      r.addColorStop(0,'rgba(10,8,6,.55)'); r.addColorStop(.65,'rgba(10,8,6,.28)'); r.addColorStop(1,'rgba(10,8,6,0)');
+      g.fillStyle = r; g.fillRect(0,0,128,128);
+      const s = bb.getSize(V()), c = bb.getCenter(V());
+      const blob = new THREE.Mesh(own(new THREE.PlaneGeometry(s.x*1.5, s.z*1.25)), own(new THREE.MeshBasicMaterial({map:own(new THREE.CanvasTexture(cv)), transparent:true, depthWrite:false})));
+      blob.rotation.x = -Math.PI/2; blob.position.set(c.x, bb.min.y+0.008, c.z); scene.add(blob);
+    }
+
+    /* portiera destra: copia infittita in coordinate mondo, per poterla ammaccare */
+    const doorSrc = hero ? null : meshes.find(m=>m.name==='BodyDoorRColor1_1');
+    const door = hero ? null : (()=>{
       const src = doorSrc.geometry.index ? doorSrc.geometry.toNonIndexed() : doorSrc.geometry;
       let g = new THREE.BufferGeometry();
       for(const [k,a] of Object.entries(src.attributes)){
@@ -134,11 +159,11 @@
       doorSrc.visible = false; meshes.splice(meshes.indexOf(doorSrc), 1, mesh);
       return mesh;
     })();
-    const pos0 = door.geometry.attributes.position.array.slice(), nor0 = door.geometry.attributes.normal.array.slice();
-    const paint0 = {roughness:door.material.roughness, clearcoat:door.material.clearcoat, metalness:door.material.metalness};
+    const pos0 = hero ? [] : door.geometry.attributes.position.array.slice(), nor0 = hero ? [] : door.geometry.attributes.normal.array.slice();
+    const paint0 = hero ? {} : {roughness:door.material.roughness, clearcoat:door.material.clearcoat, metalness:door.material.metalness};
 
     const depth = (z,y) => DENT.depth*Math.exp(-2.2*(((z-DENT.z)/DENT.rz)**2 + ((y-DENT.y)/DENT.ry)**2));
-    function applyDent(){
+    function applyDent(){ if(hero) return;
       const P = door.geometry.attributes.position, N = door.geometry.attributes.normal, C = door.geometry.attributes.color, k = state.dent, e = 0.004;
       for(let i=0;i<P.count;i++){
         const y = pos0[i*3+1], z = pos0[i*3+2], nx = nor0[i*3];
@@ -195,7 +220,7 @@
       }
       return new THREE.CatmullRomCurve3(pts);
     }
-    const gaps = {gapF:gapCurve(true), gapR:gapCurve(false)};
+    const gaps = hero ? {} : {gapF:gapCurve(true), gapR:gapCurve(false)};
     const picks = Object.entries(gaps).map(([id,c])=>{
       const m = new THREE.Mesh(own(new THREE.TubeGeometry(c, 40, 0.05, 8)), own(new THREE.MeshBasicMaterial({visible:false})));
       m.userData.zone = id; scene.add(m); m.updateMatrixWorld(); return m;
@@ -241,7 +266,7 @@
     function clearCovers(){ Object.keys(covers).forEach(k=>{ drop(covers[k]); delete covers[k]; }); draw(); }
     const stuccoMat = own(new THREE.MeshStandardMaterial({color:0xd9bfa6, roughness:.92, transparent:true, vertexColors:true, depthWrite:false, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-2}));
     let stucco = null;
-    function applyStucco(){
+    function applyStucco(){ if(hero) return;
       drop(stucco); stucco = null;
       if(state.stucco>0){ stuccoMat.opacity = state.stucco; stucco = overlay('dentArea', 0.004, stuccoMat);
         if(stucco){                        // bordo sfumato
@@ -252,7 +277,7 @@
       }
       draw();
     }
-    function applyCoat(){
+    function applyCoat(){ if(hero) return;
       const m = door.material;
       if(state.coat==='base'){ m.roughness = .62; m.clearcoat = 0; m.metalness = .25; }
       else Object.assign(m, paint0);
@@ -264,23 +289,28 @@
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
+    canvas.setAttribute('aria-label', hero ? 'Auto in 3D: trascina in orizzontale o usa le frecce per ruotarla' : 'Veicolo 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce da tastiera per ruotare, + e - per lo zoom');
     const controls = new OrbitControls(camera, canvas);
     canvas.style.touchAction = 'pan-y';   // su telefono lo scorrimento verticale della pagina passa attraverso il modello; si ruota trascinando in orizzontale
     controls.enablePan = false; controls.minDistance = 2; controls.maxDistance = 16;
     controls.maxPolarAngle = Math.PI*0.52;
+    if(hero) controls.enableZoom = false;   // la rotella scorre la pagina
     const VIEWS = {
       porta:{t:V(-0.8,0.5,0.25), d:V(-1,0.24,0.18), w:4.4, h:2},
       lato:{t:V(-0.5,0.45,0.2), d:V(-1,0.25,0.22), w:5.4, h:2.2},
       auto:{t:V(0,0.42,0.2), d:V(-0.9,0.38,0.75), w:6.2, h:2.7},
-      didattica:{t:V(0,0.55,0), d:V(-0.9,0.45,0.75), w:7.6, h:3.6}
+      didattica:{t:V(0,0.55,0), d:V(-0.9,0.45,0.75), w:7.6, h:3.6},
+      hero:{t:V(0,0.68,0), d:V(-0.85,0.32,0.75), w:4.5, h:2.3}
     };
     let aspect = 4/3;
     function home(){
       const v = VIEWS[opts.view||'porta'], t = Math.tan(camera.fov*Math.PI/360);
       const d = Math.max(v.h/(2*t), v.w/(2*t*aspect));
       controls.target.copy(v.t); camera.position.copy(v.t).addScaledVector(v.d.clone().normalize(), d);
-      controls.update(); draw();
+      if(hero){ controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI*0.52; }
+      controls.update();
+      if(hero) controls.minPolarAngle = controls.maxPolarAngle = controls.getPolarAngle();   // solo rotazione orizzontale
+      draw();
     }
     function turn(a, zoom){
       const off = camera.position.clone().sub(controls.target);
@@ -376,18 +406,19 @@
     stage.appendChild(canvas);
     const ui = document.createElement('div'); ui.className = 'v3d-ui';
     ui.innerHTML = [['l','Ruota a sinistra','M9 4L5 8l4 4M5 8h8a6 6 0 0 1 0 12h-3'],['r','Ruota a destra','M15 4l4 4-4 4M19 8h-8a6 6 0 0 0 0 12h3'],['in','Ingrandisci','M12 5v14M5 12h14'],['out','Riduci','M5 12h14'],['home','Vista iniziale','M4 11l8-7 8 7M6 10v10h12V10']]
+      .filter(b=>!hero || b[0]!=='in' && b[0]!=='out')
       .map(b=>'<button type="button" data-v="'+b[0]+'" aria-label="'+b[1]+'" title="'+b[1]+'"><svg class="ico-s" viewBox="0 0 24 24" aria-hidden="true"><path d="'+b[2]+'"/></svg></button>').join('');
     stage.appendChild(ui);
     const act = v => { if(v==='l') turn(-0.4); else if(v==='r') turn(0.4); else if(v==='in') turn(0,0.85); else if(v==='out') turn(0,1.18); else home(); };
     ui.onclick = e=>{ e.stopPropagation(); const b = e.target.closest('[data-v]'); if(b) act(b.dataset.v); };
     canvas.addEventListener('keydown', e=>{
       const k = {ArrowLeft:'l', ArrowRight:'r', '+':'in', '-':'out', Home:'home'}[e.key];
-      if(k){ e.preventDefault(); act(k); }
+      if(k && !(hero && (k==='in' || k==='out'))){ e.preventDefault(); act(k); }
     });
     const tip = document.createElement('div'); tip.className = 'v3d-tip'; tip.setAttribute('aria-live','polite'); stage.appendChild(tip);
     const mark = document.createElement('div'); mark.className = 'v3d-mark'; mark.textContent = opts.label||''; if(opts.label) stage.appendChild(mark);
     const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
-    const say = id => { tip.textContent = id ? nameOf(id) : (coarse ? 'TRASCINA ↔ PER RUOTARE · TOCCA UNA PARTE · SCORRI ↕ PER LA PAGINA' : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
+    const say = id => { tip.textContent = id ? nameOf(id) : hero ? 'TRASCINA ↔ PER RUOTARE' : (coarse ? 'TRASCINA ↔ PER RUOTARE · TOCCA UNA PARTE · SCORRI ↕ PER LA PAGINA' : 'TRASCINA PER RUOTARE · CLICCA UNA PARTE'); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
     say(null);
 
     /* elenco parti: alternativa da tastiera e da tocco al clic sul modello */
@@ -427,6 +458,7 @@
       return z && (!zones || zones.includes(z)) ? z : null;
     }
     let down = null, moveReq = 0;
+    if(!hero){          // in vetrina non si selezionano parti
     canvas.addEventListener('pointerdown', e=>{ down = {x:e.clientX, y:e.clientY, t:Date.now()}; });
     canvas.addEventListener('pointerup', e=>{
       if(down && Math.hypot(e.clientX-down.x, e.clientY-down.y)<14 && Date.now()-down.t<600){ const z = zoneAt(e); if(z) pick(z); }   // tocco del dito: tolleranza ampia, un trascinamento non seleziona per errore
@@ -438,10 +470,23 @@
       moveReq = requestAnimationFrame(()=>{ moveReq = 0; const z = zoneAt(e); highlight(z); say(z); canvas.style.cursor = z ? 'pointer' : 'grab'; });
     });
     canvas.addEventListener('pointerleave', ()=>{ highlight(null); say(null); });
+    }
 
     let req = 0;
     function draw(){ if(!req) req = requestAnimationFrame(()=>{ req = 0; renderer.render(scene, camera); placeMark(); }); }
+    const center = bb.getCenter(V()), half = bb.getSize(V()).multiplyScalar(.5);
+    function placePins(){
+      if(!hero) return;
+      const w = stage.clientWidth, hh = stage.clientHeight, view = camera.position.clone().sub(controls.target).normalize();
+      const pts = opts.pins.map(pin=>{
+        const p = V(...pin.at).multiply(half).add(center).project(camera);
+        pin.el.classList.toggle('far', V(...pin.n).dot(view) < -0.15);   // lato nascosto: attenuato ma sempre cliccabile
+        return {x:(p.x+1)/2*w, y:(1-p.y)/2*hh};
+      });
+      spread(pts, 56, w, hh).forEach((p,i)=>{ opts.pins[i].el.style.left = p.x+'px'; opts.pins[i].el.style.top = p.y+'px'; });
+    }
     function placeMark(){
+      placePins();
       if(!opts.label) return;
       const p = V(-1.1, DENT.y+DENT.ry, DENT.z).project(camera);
       mark.style.display = state.dent>0.3 && camera.position.x<-1 && Math.abs(p.x)<1 && Math.abs(p.y)<1 ? 'block' : 'none';
@@ -455,7 +500,7 @@
       renderer.render(scene, camera); placeMark();
     });
     controls.addEventListener('change', draw);
-    canvas.addEventListener('webglcontextlost', e=>{ e.preventDefault(); box.classList.add('failed'); box.classList.remove('ready'); host.classList.remove('has3d'); });
+    canvas.addEventListener('webglcontextlost', e=>{ e.preventDefault(); box.classList.add('failed'); box.classList.remove('ready'); host.classList.remove('has3d'); if(hero && box.isConnected && opts.onFail) opts.onFail(); });
 
     applyDent(); applyStucco(); applyCoat(); Object.keys(state.covers).forEach(cover); show();
     host.classList.add('has3d'); box.classList.add('ready'); size.observe(stage);
@@ -473,5 +518,5 @@
     };
   }
 
-  LAB.viewer3d = { mount, classify, nameOf, disposeAll(){ Array.from(live).forEach(h=>h.unmount()); } };
+  LAB.viewer3d = { mount, classify, nameOf, spread, disposeAll(){ Array.from(live).forEach(h=>h.unmount()); } };
 })();

@@ -11,12 +11,20 @@
   In app la portiera destra è infittita per mostrare l'ammaccatura.
 - File: `models/car-concept.glb`, copia incorporata `js/vendor/car-model.js`, render `js/vendor/door-bg.js`.
 
+## Auto realistica in home
+- **City car (Car Park and Road Vehicle Fleet)** — 3DAssets.dev
+- Licenza: **CC0 1.0 Universal** — https://creativecommons.org/publicdomain/zero/1.0/ (attribuzione non richiesta)
+- Fonte: https://3dassets.dev/assets/car-park-and-road-vehicle-fleet-city-car-033e3215
+- Design generico originale, senza marchi, badge o targhe. Scaricato il 2026-12-14, nessuna modifica alla geometria.
+- File: `models/city-car.glb` (1.022.376 byte), copia incorporata `js/vendor/city-car-model.js` per uso offline.
+  In home porta i pulsanti 1-6 delle fasi; il modello didattico sopra resta nelle postazioni e negli strumenti.
+
 ## Librerie
 - **three.js** r170 (licenza MIT, `js/vendor/three.LICENSE.txt`): three, GLTFLoader, OrbitControls, RoomEnvironment,
   TessellateModifier uniti in `js/vendor/three.bundle.js`.
 
 ## Immagini
-- `img/mustang.jpg`: foto fornita dal docente, mostrata in home con i punti delle sei fasi e usata al posto del 3D se non è disponibile; marchi e scritte coperti.
+- `img/mustang.jpg`: foto fornita dal docente, non più mostrata in home; resta sfondo di alcune prove 2D e riserva del veicolo didattico; marchi e scritte coperti.
 - `img/door.jpg`, `materiali-originali/`: sorgenti del docente, non mostrati dall'app (contengono marchi).
 
 ## Font
