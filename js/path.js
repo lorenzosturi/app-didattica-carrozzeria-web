@@ -168,6 +168,7 @@
         '<h2>'+(LAB.student ? 'Ciao, '+esc(LAB.student) : 'Benvenuto in officina')+'</h2>'+
         '<p>Modalità '+mode+': sei fasi, dalla portiera smontata alla vernice finita.</p></div>'+
         '<div class="ring" style="background:conic-gradient(from -3deg,#0000 0 3deg,'+ring+')" role="progressbar" aria-label="Fasi completate" aria-valuemin="0" aria-valuemax="6" aria-valuenow="'+n+'"><span><b>'+n+'</b>di 6</span></div></header>';
+      box.appendChild(LAB.photoFigure('interno','Il laboratorio vero: banchi di lavoro e carrelli attrezzi.','labbanner'));
       const hero = LAB.el('div','hero'), now = LAB.el('div'); box.appendChild(hero); hero.appendChild(vehicle()); hero.appendChild(now);
       if(next) now.dataset.st = next.sid;
       if(!next) P.nowBox(now, '<strong>Percorso completato</strong>Controlla il riepilogo, poi esporta o termina.', 'VEDI IL RIEPILOGO FINALE', P.summary, 'Continua da qui');
@@ -187,6 +188,10 @@
         b.onclick = ()=>LAB.openStationView(id); li.appendChild(b); ol.appendChild(li);
       });
       box.appendChild(ol);
+      box.appendChild(LAB.el('h3','sect','Il laboratorio vero'));
+      const gal = LAB.el('div','labgallery');
+      [['porta','La porta del Laboratorio Carrozzieri'],['porta-aperta','Ingresso a porta aperta'],['banco-alto','Banco di lavoro con morse, dall\'alto'],['banco-morse','Banco e morse'],['carrello','Carrello attrezzi'],['cassetti-chiavi','Cassetto delle chiavi'],['cassetti-cacciaviti','Cacciaviti, bussole e punzoni'],['martelli-tassi','Martelli e tassi da lattoniere'],['armadio-lattoneria','Armadio lattoneria'],['tiro-lamiera','Pistola di tiro per lamiera'],['levigatrice','Levigatrice rotorbitale'],['disco-abrasivo','Disco abrasivo con fori di aspirazione'],['armadio-stucco','Stucco e carte abrasive'],['detailing','Armadio car detailing'],['armadio-vernici','Vernici, fondi e pistole'],['pistola','Pistola a spruzzo']].forEach(([id,cap])=>gal.appendChild(LAB.photoFigure(id,cap)));
+      box.appendChild(gal);
     }
   };
 })();

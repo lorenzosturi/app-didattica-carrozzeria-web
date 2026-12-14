@@ -661,3 +661,18 @@ body:not(.inex) .dpibar{display:none}
   .station.tool{padding:0}
   .card{box-shadow:none; padding:0}
 }
+
+/* ---- FOTO REALI DEL LABORATORIO ---- */
+.labphoto{margin:0; overflow:hidden; border-radius:var(--r-l); background:var(--card); box-shadow:var(--shadow)}
+.labphoto img{display:block; width:100%; height:100%; min-height:180px; object-fit:cover; background:#d8d5cf}
+.labphoto figcaption{padding:9px 13px; color:var(--ink-2); font-size:13px; font-weight:700}
+.labbanner{margin-bottom:20px}
+.labbanner img{height:clamp(190px,34vw,380px); object-position:center 58%}
+.labgallery{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:14px; margin-bottom:40px}
+.labgallery .labphoto img{aspect-ratio:4/3; min-height:0}
+.stationphotos{margin-bottom:16px}
+.stationphotos .labgallery{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); margin-bottom:0}
+.stationphotos .labphoto img{aspect-ratio:16/10}
+.inside img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+.gphoto{flex:0 0 104px; width:104px; height:104px; object-fit:cover; border-radius:14px; background:#d8d5cf}
+@media (max-width:760px){.gphoto{flex-basis:82px;width:82px;height:82px}.labgallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stationphotos .labgallery{grid-template-columns:1fr}}

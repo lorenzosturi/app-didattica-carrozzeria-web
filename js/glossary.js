@@ -55,10 +55,11 @@
     ['Guanti in nitrile','s','guanto','Guanti resistenti a molti solventi.','Manipolare prodotti chimici senza contatto con la pelle.','verniciatura'],
     ['Scheda tecnica e di sicurezza','s','barattolo','Documenti del produttore con dosi, tempi e rischi.','Si consultano prima di aprire un prodotto.']
   ];
+  const PHOTO = {'Martello e tasso':'martelli-tassi','Saldatrice a punti (tiro)':'tiro-lamiera','Levigatrice rotorbitale':'levigatrice','Grane abrasive':'disco-abrasivo','Stucco':'armadio-stucco','Pasta lucidante':'detailing','Pistola a spruzzo':'pistola','Ugello':'pistola','Primer':'armadio-vernici','Fondo riempitivo':'armadio-vernici','Base (colore)':'armadio-vernici','Trasparente':'armadio-vernici','Diluente':'armadio-vernici','Sgrassante (antisiliconico)':'armadio-vernici','Indurente (catalizzatore)':'armadio-vernici'};
   const norm = s => String(s).toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');   // via gli accenti
   const G = LAB.glossary = {
     categories: Object.values(C),
-    items: V.map(v=>({term:v[0], cat:C[v[1]], icon:v[2], def:v[3], use:v[4], station:v[5]||null})),
+    items: V.map(v=>({term:v[0], cat:C[v[1]], icon:v[2], def:v[3], use:v[4], station:v[5]||null, photo:PHOTO[v[0]]||null})),
     path: n => ICONS[n]||'',
     /* tutte le parole devono comparire; senza accenti e maiuscole */
     search(text, cat){
@@ -86,6 +87,7 @@
       found.forEach(x=>{
         const card = LAB.el('article','card gitem','<span class="gic"><svg class="ico-s" viewBox="0 0 24 24" aria-hidden="true"><path d="'+G.path(x.icon)+'"/></svg></span>'+
           '<div><h3>'+x.term+'</h3><span class="chip">'+x.cat+'</span><p>'+x.def+'</p><p><b>In carrozzeria:</b> '+x.use+'</p></div>');
+        if(x.photo){ const img=document.createElement('img'); img.className='gphoto'; img.alt=x.term+' nel laboratorio'; img.loading='lazy'; card.querySelector('.gic').replaceWith(img); LAB.setPhoto(img,x.photo); }
         if(x.station && LAB.stations[x.station]){
           const b = LAB.el('button','btn','Vai a '+LAB.stations[x.station].short.toLowerCase()); b.onclick = ()=>LAB.openStationView(x.station);
           card.lastChild.appendChild(b);

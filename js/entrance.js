@@ -3,7 +3,6 @@
    per questa scheda del browser (ricarica compresa); "Termina sessione" lo cancella. */
 (function(){
   const LAB = window.LAB;
-  const PHOTO = 'img/porta-lab.jpg';   // foto vera della porta: se manca resta la porta disegnata
 
   LAB.isInside = ()=>{ try{ return sessionStorage.getItem('lab.entered')==='1'; }catch(e){ return false; } };
 
@@ -13,7 +12,7 @@
     const box = LAB.el('section','entrance',
       '<h2>INGRESSO LABORATORIO</h2><p>APRI LA PORTA PER ENTRARE E INIZIARE IL PERCORSO.</p>'+
       '<div class="doorframe"><div class="doorway">'+
-        '<div class="inside" aria-hidden="true"></div>'+
+        '<div class="inside" aria-hidden="true"><img alt=""></div>'+
         '<div class="door" id="labdoor" aria-hidden="true"><div class="dwin"></div>'+
           '<div class="dsign">LABORATORIO<br>CARROZZERIA</div><div class="dhandle"></div><div class="dkick"></div></div>'+
       '</div></div>'+
@@ -21,12 +20,10 @@
     view.appendChild(box);
     const door = box.querySelector('.door'), btn = box.querySelector('.opendoor');
 
-    const img = new Image(); img.alt = '';
-    img.onload = ()=>{ // la porta prende le proporzioni della foto: niente tagli per gli scatti verticali
-      if(img.naturalHeight) box.style.setProperty('--ratio', Math.min(.8, Math.max(.45, img.naturalWidth/img.naturalHeight)));
-      door.appendChild(img);
-    };
-    img.src = PHOTO;
+    const img = new Image(); img.alt = 'Porta chiusa del Laboratorio Carrozzieri';
+    img.onload = ()=>{ if(img.naturalHeight) box.style.setProperty('--ratio', Math.min(.8, Math.max(.45, img.naturalWidth/img.naturalHeight))); };
+    door.appendChild(img); LAB.setPhoto(img,'porta');
+    LAB.setPhoto(box.querySelector('.inside img'),'porta-aperta');   // dietro la porta: il lab vero, porta aperta
 
     let opening = false;
     function open(){

@@ -210,7 +210,21 @@
     if(s.dati) h += '<div class="card"><h3>DATI TECNICI</h3><ul>'+li(s.dati)+'</ul></div>';
     if(s.fonti) h += '<div class="card"><h3>FONTI</h3><div class="src">'+s.fonti+'</div></div>';
     h += '</div>';
-    root.innerHTML = h; return root;
+    root.innerHTML = h;
+    const FOTO = {
+      smontaggio:[['cassetti-chiavi','Chiavi ordinate nel cassetto: si prende e si rimette a posto.'],['cassetti-cacciaviti','Cacciaviti, bussole e punzoni per smontare senza danni.']],
+      lattoneria:[['martelli-tassi','Martelli e tassi veri del laboratorio.'],['armadio-lattoneria','L\'armadio della lattoneria.'],['banco-morse','Banco con morse per lavorare la lamiera.']],
+      levabolli:[['tiro-lamiera','Pistola di tiro: perni saldati e massa battente.'],['martelli-tassi','Martelli leggeri per rifinire i bolli.']],
+      carteggiatura:[['levigatrice','Levigatrice rotorbitale del laboratorio.'],['disco-abrasivo','Disco abrasivo: i fori servono all\'aspirazione della polvere.'],['armadio-stucco','Stucco e carte abrasive, ogni cosa al suo posto.']],
+      incartamento:[['banco-alto','Banco libero e pulito prima di mascherare.'],['detailing','Prodotti di finitura e detailing.']],
+      verniciatura:[['pistola','Pistola a spruzzo: regolazioni di ventaglio, prodotto e aria.'],['armadio-vernici','Fondi, trasparenti, sgrassanti e pistole.']]
+    }[def.id] || [];
+    if(FOTO.length){
+      const sec = LAB.el('section','stationphotos'); sec.appendChild(LAB.el('h3','sect','Nel laboratorio vero'));
+      const gal = LAB.el('div','labgallery'); FOTO.forEach(([id,cap])=>gal.appendChild(LAB.photoFigure(id,cap)));
+      sec.appendChild(gal); root.insertBefore(sec, root.firstChild);
+    }
+    return root;
   };
 
   /* ---- Contenitore postazione con linguetta SCHEDA / ESERCITAZIONE ---- */

@@ -18,3 +18,6 @@
 
 ## Font
 - Barlow (SIL Open Font License), in `fonts/`.
+
+## Foto del laboratorio
+Foto reali del laboratorio scolastico fornite da Lorenzo (2026-12-14), ridimensionate e compresse per il web; riflesso di persona e marchi commerciali evidenti oscurati. Dati immagine in `js/photos-1.js` … `js/photos-4.js`, caricati al bisogno.
