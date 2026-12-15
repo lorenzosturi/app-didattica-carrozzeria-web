@@ -671,12 +671,51 @@ body:not(.inex) .dpibar{display:none}
 .labphoto.photo-failed img{background:linear-gradient(135deg,#e7e2d9,#cfd4d8)}
 .labphoto figcaption{padding:9px 13px; color:var(--ink-2); font-size:13px; font-weight:700}
 .labbanner{margin-bottom:20px}
-.labbanner img{height:clamp(190px,34vw,380px); object-position:center 58%}
+.labbanner img{height:clamp(190px,34vw,380px); object-position:center 45%}
 .labgallery{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:14px; margin-bottom:40px}
 .labgallery .labphoto img{aspect-ratio:4/3; min-height:0}
+/* Punti focali scelti foto per foto: cartelli, attrezzi e soggetti interi nei ritagli. */
+.labgallery .labphoto img[data-photo="porta"]{object-position:center 24%}
+.labgallery .labphoto img[data-photo="porta-sfondo"]{object-position:center 38%}
+.labgallery .labphoto img[data-photo="banco-alto"]{object-position:center 46%}
+.labgallery .labphoto img[data-photo="banco-morse"]{object-position:center 36%}
+.labgallery .labphoto img[data-photo="carrello"]{object-position:center 40%}
+.labgallery .labphoto img[data-photo="cassetti-chiavi"]{object-position:center 38%}
+.labgallery .labphoto img[data-photo="cassetti-cacciaviti"]{object-position:center 42%}
+.labgallery .labphoto img[data-photo="martelli-tassi"]{object-position:46% center}
+.labgallery .labphoto img[data-photo="armadio-lattoneria"]{object-position:center 20%}
+.labgallery .labphoto img[data-photo="tiro-lamiera"]{object-position:center 46%}
+.labgallery .labphoto img[data-photo="levigatrice"]{object-position:55% center}
+.labgallery .labphoto img[data-photo="disco-abrasivo"]{object-position:58% center}
+.labgallery .labphoto img[data-photo="armadio-stucco"]{object-position:center 42%}
+.labgallery .labphoto img[data-photo="detailing"]{object-position:center 32%}
+.labgallery .labphoto img[data-photo="armadio-vernici"]{object-position:center 38%}
+.labgallery .labphoto img[data-photo="pistola"]{object-position:center 52%}
 .stationphotos{margin-bottom:16px}
 .stationphotos .labgallery{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); margin-bottom:0}
 .stationphotos .labphoto img{aspect-ratio:16/10}
+/* Nelle schede il ritaglio e' piu' panoramico: fuoco ancora piu' sul soggetto. */
+.stationphotos .labgallery .labphoto img[data-photo="cassetti-chiavi"]{object-position:center 34%}
+.stationphotos .labgallery .labphoto img[data-photo="cassetti-cacciaviti"]{object-position:center 38%}
+.stationphotos .labgallery .labphoto img[data-photo="martelli-tassi"]{object-position:46% 48%}
+.stationphotos .labgallery .labphoto img[data-photo="armadio-lattoneria"]{object-position:center 16%}
+.stationphotos .labgallery .labphoto img[data-photo="banco-morse"]{object-position:center 38%}
+.stationphotos .labgallery .labphoto img[data-photo="tiro-lamiera"]{object-position:center 46%}
+.stationphotos .labgallery .labphoto img[data-photo="levigatrice"]{object-position:55% center}
+.stationphotos .labgallery .labphoto img[data-photo="disco-abrasivo"]{object-position:58% center}
+.stationphotos .labgallery .labphoto img[data-photo="armadio-stucco"]{object-position:center 36%}
+.stationphotos .labgallery .labphoto img[data-photo="banco-alto"]{object-position:center 46%}
+.stationphotos .labgallery .labphoto img[data-photo="detailing"]{object-position:center 26%}
+.stationphotos .labgallery .labphoto img[data-photo="pistola"]{object-position:center 50%}
+.stationphotos .labgallery .labphoto img[data-photo="armadio-vernici"]{object-position:center 34%}
 .inside img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
 .gphoto{flex:0 0 104px; width:104px; height:104px; object-fit:cover; border-radius:14px; background:linear-gradient(135deg,#e7e2d9,#cfd4d8); color:transparent; font-size:0}
-@media (max-width:760px){.gphoto{flex-basis:82px;width:82px;height:82px}.labgallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stationphotos .labgallery{grid-template-columns:1fr}}
+.gphoto[data-photo="martelli-tassi"]{object-position:45% center}
+.gphoto[data-photo="tiro-lamiera"]{object-position:center 42%}
+.gphoto[data-photo="levigatrice"]{object-position:58% center}
+.gphoto[data-photo="disco-abrasivo"]{object-position:62% center}
+.gphoto[data-photo="armadio-stucco"]{object-position:center 40%}
+.gphoto[data-photo="detailing"]{object-position:center 30%}
+.gphoto[data-photo="pistola"]{object-position:center 48%}
+.gphoto[data-photo="armadio-vernici"]{object-position:center 40%}
+@media (max-width:760px){.labbanner img{object-position:center 52%}.gphoto{flex-basis:82px;width:82px;height:82px}.labgallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stationphotos .labgallery{grid-template-columns:1fr}}

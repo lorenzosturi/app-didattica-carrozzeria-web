@@ -2,7 +2,7 @@
    Dati immagine in js/photos-1..4.js, caricati solo quando servono (peso iniziale invariato). */
 (function(){
   const LAB = window.LAB; LAB.photos = LAB.photos || {};
-  const VERSION = '20261214.9';
+  const VERSION = '20261215.1';
   const CHUNK = {
     'porta':1,'porta-sfondo':1,'porta-anta':1,'interno':1,'banco-alto':1,
     'carrello':2,'cassetti-cacciaviti':2,'cassetti-chiavi':2,'martelli-tassi':2,'armadio-lattoneria':2,'tiro-lamiera':2,
@@ -36,6 +36,7 @@
   };
   LAB.setPhoto = function(img, id){
     if(!img) return;
+    img.dataset.photo = id;
     img.classList.add('photo-loading');
     img.classList.remove('photo-ready','photo-failed');
     const previousLoad = img.onload, previousError = img.onerror;

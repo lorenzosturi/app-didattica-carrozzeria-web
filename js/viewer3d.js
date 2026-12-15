@@ -77,7 +77,7 @@
 
   const live = new Set();
   let libs;
-  const ASSET_V = '?v=20261214.9';
+  const ASSET_V = '?v=20261215.1';
   const loadScript = src => new Promise((ok, ko)=>{ const s = document.createElement('script'); s.src = src+ASSET_V; s.onload = ok; s.onerror = ()=>{ s.remove(); ko(new Error('manca '+src)); }; document.head.appendChild(s); });
   const MODEL = [['js/vendor/innova-model-1.js','js/vendor/innova-model-2.js','js/vendor/innova-model-3.js','js/vendor/innova-model-4.js'],'LAB_HOME_GLB']; let modelPromise = null;
   function loadAll(){
