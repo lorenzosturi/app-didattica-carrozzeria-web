@@ -773,7 +773,7 @@
         '<a href="https://the-care.it/it/blog/come-stuccare-lauto-guida-passo-dopo-passo-n64" target="_blank" rel="noopener">THE CARE - COME STUCCARE L\'AUTO</a> · '+
         '<a href="https://www.stardustcolors.it/content/276-riempire" target="_blank" rel="noopener">STARDUST COLORS - COME USARE LO STUCCO</a> · '+
         '<a href="https://www.nonpaints.com/it/blog/post/stucco-da-carrozzeria-quale-stucco-mi-serve-e-come-si-fa" target="_blank" rel="noopener">CROP / NONPAINTS - STUCCO DA CARROZZERIA</a> · '+
-        '<a href="https://www.3mitalia.it/3M/it_IT/collision-repair-it/processi-di-riparazione-e-finitura-dei-veicoli/carteggiatura-auto/" target="_blank" rel="noopener">3M ITALIA - CARTEGGIATURA AUTO (+ DOCUMENTAZIONE TECNICA 3M E NORTON)</a> · VEICOLO 3D: TOYOTA INNOVA ZENIX 2023 DI 3DSHOWROOM, CC BY 4.0 (ALLEGGGERITO)'
+        '<a href="https://www.3mitalia.it/3M/it_IT/collision-repair-it/processi-di-riparazione-e-finitura-dei-veicoli/carteggiatura-auto/" target="_blank" rel="noopener">3M ITALIA - CARTEGGIATURA AUTO (+ DOCUMENTAZIONE TECNICA 3M E NORTON)</a>'
     },
     mount: mount
   };

@@ -172,7 +172,7 @@
         '<a href="https://multimedia.3m.com/mws/media/1868862O/cpc-3m-steel-panel-replacement-process-italian.pdf" target="_blank" rel="noopener">3M · SOSTITUZIONE PANNELLO IN ACCIAIO</a> · '+
         '<a href="https://multimedia.3m.com/mws/media/1452754O/3m-panel-bonding-adhesive-brochure.pdf" target="_blank" rel="noopener">3M · ADESIVO PER PANNELLI</a> · '+
         '<a href="https://www.orientation.ch/fr/it/professioni/carrozziere-lattoniere-afc" target="_blank" rel="noopener">ORIENTATION.CH · CARROZZIERE LATTONIERE AFC</a> · '+
-        '<a href="https://www.fleetmagazine.com/il-lattoniere-auto-un-mestiere-che-si-evolve-nel-segno-della-sostenibilita/" target="_blank" rel="noopener">FLEET MAGAZINE · IL LATTONIERE AUTO</a> · VEICOLO 3D: TOYOTA INNOVA ZENIX 2023 DI 3DSHOWROOM, CC BY 4.0 (ALLEGGGERITO)'
+        '<a href="https://www.fleetmagazine.com/il-lattoniere-auto-un-mestiere-che-si-evolve-nel-segno-della-sostenibilita/" target="_blank" rel="noopener">FLEET MAGAZINE · IL LATTONIERE AUTO</a>'
     }
   };
   LAB.defineStation(def);

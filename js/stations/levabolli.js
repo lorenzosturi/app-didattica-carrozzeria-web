@@ -125,7 +125,7 @@
       ],
       fonti:'<a href="https://motori.quotidiano.net/comefare/levabolli-grandine-carglass.htm" target="_blank" rel="noopener">QUOTIDIANO MOTORI · IL LEVABOLLI</a> · '+
         '<a href="https://www.wuerth.it/academy/wp-content/uploads/2025/01/Scheda_LEVABOLLI.pdf" target="_blank" rel="noopener">WÜRTH ACADEMY · CORSO LEVABOLLI</a> · '+
-        '<a href="https://www.partsweb.it/media/CORSO-BALLSYSTEM_art.pdf" target="_blank" rel="noopener">BALLSYSTEM · IL METODO PDR</a> · VEICOLO 3D: TOYOTA INNOVA ZENIX 2023 DI 3DSHOWROOM, CC BY 4.0 (ALLEGGGERITO)'
+        '<a href="https://www.partsweb.it/media/CORSO-BALLSYSTEM_art.pdf" target="_blank" rel="noopener">BALLSYSTEM · IL METODO PDR</a>'
     }
   };
   LAB.defineStation(def);

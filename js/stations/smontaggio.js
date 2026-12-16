@@ -115,7 +115,7 @@
         ]}
       ],
       fonti:'<a href="https://www.scegliauto.com/video/chevrolet/tutorial/157248/" target="_blank" rel="noopener">SCEGLIAUTO · PANNELLO INTERNO PORTIERA</a> · '+
-        '<a href="https://club.auto-doc.it/pdf-manuals/club/vw/passat-3b2/door-lock/pdf/IT-come-cambiare-serratura-porta-della-parte-anteriore-su-vw-passat-3b2-guida-alla-sostituzione.pdf" target="_blank" rel="noopener">AUTO-DOC · SOSTITUZIONE SERRATURA PORTIERA</a> · VEICOLO 3D: TOYOTA INNOVA ZENIX 2023 DI 3DSHOWROOM, CC BY 4.0 (ALLEGGGERITO)'
+        '<a href="https://club.auto-doc.it/pdf-manuals/club/vw/passat-3b2/door-lock/pdf/IT-come-cambiare-serratura-porta-della-parte-anteriore-su-vw-passat-3b2-guida-alla-sostituzione.pdf" target="_blank" rel="noopener">AUTO-DOC · SOSTITUZIONE SERRATURA PORTIERA</a>'
     }
   };
   LAB.defineStation(def);

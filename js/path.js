@@ -44,17 +44,39 @@
     const paint = {color: saved&&saved.version===2&&/^#[0-9a-f]{6}$/i.test(saved.color||'') ? saved.color.toLowerCase() : '#6b7280',
                    finish: saved&&saved.version===2&&FINISHES.some(f=>f[0]===saved.finish) ? saved.finish : 'metallizzato'};
     if(car3d) car3d.unmount();   // la home si ridisegna anche al cambio modalità
-    car3d = LAB.viewer3d.mount(fig, {view:'hero', pins, paint, onFail:()=>{
-      fig.className = 'car off'; fig.removeAttribute('aria-label');
-      fig.innerHTML = '<p>Vista 3D non disponibile su questo dispositivo. Le sei fasi si aprono dall\'elenco «Il tuo percorso».</p>';
-    }});
-    const toggle = LAB.el('button','paint-toggle','<span aria-hidden="true"></span>COLORE');
-    toggle.type='button'; toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-controls','paint-panel');
-    toggle.setAttribute('aria-label','Apri la scelta di colore e finitura della carrozzeria');
-    const bar = LAB.el('div','paintbar'); bar.id='paint-panel'; bar.hidden=true;
-    bar.setAttribute('aria-label','Colore e finitura della carrozzeria');
-    toggle.onclick=()=>{ bar.hidden=!bar.hidden; toggle.setAttribute('aria-expanded',String(!bar.hidden));
-      toggle.setAttribute('aria-label',(bar.hidden?'Apri':'Chiudi')+' la scelta di colore e finitura della carrozzeria'); };
+    const note = LAB.el('p','car-msg'), caption = LAB.el('figcaption');
+    note.setAttribute('role','status'); note.hidden = true;
+    const several = LAB.vehicles.list().length>1;
+    car3d = LAB.viewer3d.mount(fig, {view:'hero', pins, paint,
+      onReady:({paintable})=>{ note.hidden = paintable; note.textContent = paintable ? '' : 'Carrozzeria non riconosciuta su questo modello: colore e finitura non applicati.'; },
+      onFail:()=>{
+        if(several){ fig.classList.add('err'); note.hidden = false; note.textContent = 'Vista 3D di questo veicolo non disponibile. Scegline un altro, oppure apri le fasi dall\'elenco «Il tuo percorso».'; return; }
+        fig.className = 'car off'; fig.removeAttribute('aria-label');
+        fig.innerHTML = '<p>Vista 3D non disponibile su questo dispositivo. Le sei fasi si aprono dall\'elenco «Il tuo percorso».</p>';
+      }});
+    /* due tendine, una sola aperta per volta */
+    const tools = LAB.el('div','cartools'), panels = [];
+    function dropdown(cls, html, id, what){
+      const toggle = LAB.el('button', cls, html), bar = LAB.el('div','paintbar');
+      toggle.type='button'; toggle.setAttribute('aria-controls',id); bar.id=id; bar.hidden=true; bar.setAttribute('role','group'); bar.setAttribute('aria-label',what);
+      const open = on=>{ bar.hidden=!on; toggle.setAttribute('aria-expanded',String(on)); toggle.setAttribute('aria-label',(on?'Chiudi':'Apri')+' la scelta: '+what); };
+      toggle.onclick=()=>{ const on = bar.hidden; panels.forEach(f=>f(false)); open(on); };
+      panels.push(open); open(false); tools.appendChild(toggle); return {toggle, bar};
+    }
+    const {toggle, bar} = dropdown('paint-toggle','<span aria-hidden="true"></span>COLORE','paint-panel','colore e finitura della carrozzeria');
+    const veh = dropdown('paint-toggle veh-toggle','VEICOLO','vehicle-panel','veicolo');
+    veh.bar.classList.add('vehbar');
+    const mark = ()=>{ const v = LAB.vehicles.current();
+      veh.bar.querySelectorAll('button').forEach(b=>{ const on = b.dataset.v===v.id; b.setAttribute('aria-pressed',String(on)); on ? b.setAttribute('aria-current','true') : b.removeAttribute('aria-current'); });
+      caption.textContent = LAB.vehicles.credit(v); };
+    LAB.vehicles.list().forEach(v=>{
+      const b = LAB.el('button','veh-item'); b.type='button'; b.dataset.v=v.id;
+      b.appendChild(LAB.el('strong')).textContent = v.name;
+      b.appendChild(LAB.el('small')).textContent = v.author+' · '+v.license;
+      b.onclick = ()=>{ if(!LAB.vehicles.select(v.id)) return; fig.classList.remove('err'); note.hidden = true; mark(); car3d.setVehicle(v.id); };
+      veh.bar.appendChild(b);
+    });
+    mark();
     const sw = LAB.el('div','swatches'), fin = LAB.el('div','finishes'), rgb = LAB.el('div','rgb');
     rgb.innerHTML = '<strong>RGB</strong>';
     const rgbInputs = ['R','G','B'].map((label,i)=>{
@@ -80,8 +102,8 @@
     FINISHES.forEach(([f,label])=>{ const b = LAB.el('button','finish',label); b.type='button'; b.dataset.f=f;
       b.onclick=()=>{ paint.finish=f; apply(); }; fin.appendChild(b); });
     bar.appendChild(sw); bar.appendChild(fin); bar.appendChild(rgb);
-    fig.appendChild(toggle); fig.appendChild(bar); apply();
-    fig.appendChild(LAB.el('figcaption','', 'Toyota Innova Zenix 2023, modello 3D di 3DShowroom (CC BY 4.0), alleggerito.'));
+    fig.appendChild(tools); fig.appendChild(bar); fig.appendChild(veh.bar); apply();
+    fig.appendChild(note); fig.appendChild(caption);
     return fig;
   }
 

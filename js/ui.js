@@ -208,7 +208,7 @@
     h += '<div class="card red"><h3>ERRORI FREQUENTI</h3><ul>'+li(s.errori)+'</ul></div>';
     (s.extra||[]).forEach(c=>{ h += '<div class="card '+(c.cls||'')+'"><h3>'+c.t+'</h3><ul>'+li(c.items)+'</ul></div>'; });
     if(s.dati) h += '<div class="card"><h3>DATI TECNICI</h3><ul>'+li(s.dati)+'</ul></div>';
-    if(s.fonti) h += '<div class="card"><h3>FONTI</h3><div class="src">'+s.fonti+'</div></div>';
+    if(s.fonti) h += '<div class="card"><h3>FONTI</h3><div class="src">'+s.fonti+'</div><div class="src">Veicolo 3D: '+LAB.vehicles.credit(LAB.vehicles.current())+'</div></div>';
     h += '</div>';
     root.innerHTML = h;
     const FOTO = {

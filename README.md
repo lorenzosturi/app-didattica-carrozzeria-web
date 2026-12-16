@@ -22,10 +22,34 @@ Apri `index.html` nel browser (nessun server, nessuna connessione: il font Barlo
 
 ## Veicolo 3D
 In cima alla home (auto da ruotare, con i pulsanti 1-6 delle fasi), nella sezione *Veicolo di riferimento* e nelle prove di smontaggio, lattoneria, levabolli, incartamento e verniciatura
-c'è un'auto 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce e `+`/`-` da tastiera.
+c'è un'auto 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce e `+`/`-` da tastiera. Sotto il modello ci sono i pulsanti
+di rotazione, **+** / **−** per lo zoom (con limiti minimo e massimo) e vista iniziale.
 Si clicca direttamente la parte, oppure il suo nome sotto il modello. Tutto è locale (nessun CDN) e funziona col doppio clic.
-Ovunque c'è la stessa Toyota Innova Zenix (circa 10 MB incorporati, CC BY 4.0, vedi `CREDITS.md`), con il colore e la finitura scelti in home (tendina COLORE, anche RGB), sfondo bianco, rotazione in ogni direzione e zoom a pizzico/rotella. Senza WebGL o senza modello compare un messaggio e le prove restano fattibili dall'elenco delle parti.
+Ovunque c'è il veicolo scelto in home con la tendina **VEICOLO**, accanto a **COLORE**. Il registro contiene la Toyota Innova Zenix (predefinita) e altri 22 veicoli Sketchfab scelti da Lorenzo (licenze e crediti in `CREDITS.md`; 5 sono CC BY-NC-SA, solo uso non commerciale). Si carica solo il veicolo scelto. Valgono il colore e la finitura scelti in home (tendina COLORE, anche RGB), con sfondo bianco, rotazione in ogni direzione e zoom a pizzico/rotella. Senza WebGL o senza modello compare un messaggio e le prove restano fattibili dall'elenco delle parti.
 La carteggiatura è una simulazione 2D del pannello, con la Innova 3D sopra e la portiera disegnata nel colore scelto. Fonti e licenze in `CREDITS.md`.
+
+## Aggiungere un veicolo
+Il registro è `js/vehicles.js` (23 veicoli, Toyota predefinita); la scelta si salva nel browser con la chiave `lab.vehicle`.
+
+1. **Licenza**: verificala modello per modello, sulla pagina di download (uso, modifica e redistribuzione consentiti, attribuzione richiesta).
+2. Scarica il GLB in una cartella vuota, fuori dal repository. Poi, dalla radice del progetto:
+   ```
+   python3 -I tools/optimize-vehicle.py <percorso/scaricato.glb> --validate
+   python3 -I tools/optimize-vehicle.py <percorso/scaricato.glb> --id <id-veicolo> --name "<Nome>" \
+     --author "<Autore>" --license "<Licenza>" --license-url <url-licenza> --source <url-pagina>
+   ```
+   Opzioni: `--ratio <0-1>` (decimazione, richiede `gltf-transform`), `--rotation-y 180`, `--manifest-only`.
+   Lo script non scarica nulla e non tocca il registro: scrive `models/<id-veicolo>.glb` e `models/vehicles-manifest.json`.
+3. Incolla in `LIST` (`js/vehicles.js`) la voce stampata dallo script (la stessa è in `models/vehicles-manifest.json`,
+   senza i campi `original`, `optimized`, `done`, `skipped`).
+4. Se il muso risulta dietro aggiungi `rotationY:180`. Se la carrozzeria non viene riconosciuta (avviso in home, colore non applicato)
+   aggiungi `paintMaterials:['<nome esatto del materiale>']`: i nomi sono nell'output dello script.
+5. **Versioni cache**: in `index.html` aggiorna `?v=` di `js/vehicles.js`. Se cambi un GLB già in registro, cambia anche il suo `version`.
+6. In `CREDITS.md` aggiungi autore, fonte, licenza e modifiche.
+7. In `tests/check-vehicle-selector.js` aggiorna l'elenco dei veicoli attesi, poi esegui tutti i `tests/check-*.js`.
+
+**Attenzione**: una voce con `url` (file `.glb`) si carica solo da server `http`/`https`. Col doppio clic (`file://`) serve il modello incorporato
+in blocchi (`chunks` + `global`), come per la Toyota; lo script non genera i blocchi.
 
 ## Ingresso: la porta del laboratorio
 L'app si apre davanti a una porta chiusa: si entra con **APRI LA PORTA** (mouse, dito o tastiera; vale anche il tocco sulla porta).
@@ -84,7 +108,7 @@ Gli strumenti sono accessibili anche in Verifica, glossario compreso.
 ## Struttura
 - `js/core.js` stato, DPI, errori, studente/risultati · `js/coins.js` monete · `js/ui.js` intestazione e schede
 - `js/entrance.js` porta d'ingresso · `js/path.js` percorso guidato · `js/map.js` percorso, pianta e veicolo · `js/quiz.js` motore quiz · `js/procedure.js` motore prove a fasi (smontaggio, lattoneria, levabolli, verniciatura)
-- `js/viewer3d.js` veicolo 3D · `js/icons.js` icone SVG · `css/style.css` stile · `models/`, `js/vendor/` modello e three.js
+- `js/vehicles.js` registro veicoli · `js/viewer3d.js` veicolo 3D · `js/icons.js` icone SVG · `css/style.css` stile · `models/`, `js/vendor/` modello e three.js
 - `js/stations/*.js` una postazione per file (`LAB.defineStation`) · `js/quiz/*.js` domande, formato `Q(domanda, GIUSTA, simile, sbagliata, sbagliata, spiegazione)`
 - `materiali-originali/` foto sorgente e schermate di ricerca (non usate dall'app)
 
@@ -92,7 +116,8 @@ Gli strumenti sono accessibili anche in Verifica, glossario compreso.
 ```
 node tests/check-quiz.js    # struttura dei quiz e risposta giusta non sempre la più lunga
 node tests/check-logic.js   # monete, risultati e chiavi per studente
-node tests/check-viewer.js  # parti del veicolo 3D e modello incorporato
+node tests/check-viewer.js  # parti del veicolo 3D, modello incorporato, pulsanti zoom
+node tests/check-vehicle-selector.js # registro veicoli, tendina VEICOLO, ottimizzatore (stessa nota su jsdom)
 node tests/check-mobile.js  # layout telefono e termine sessione
 node tests/check-path.js    # percorso e pulsante Continua (la prova con i clic richiede jsdom in NODE_PATH)
 node tests/check-entrance.js # porta d'ingresso (stessa nota su jsdom)

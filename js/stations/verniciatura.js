@@ -158,7 +158,7 @@
       fonti:'<a href="https://multimedia.3m.com/mws/media/1860590O/cpc-3m-painting-italian.pdf" target="_blank" rel="noopener">3M · PROCESSO DI APPLICAZIONE DELLA VERNICE</a> · '+
         '<a href="https://multimedia.3m.com/mws/media/1877628O/3m-dirt-trap-protection-system-italian-tds.pdf" target="_blank" rel="noopener">3M · DIRT TRAP</a> · '+
         '<a href="https://multimedia.3m.com/mws/media/2232782O/coatings-and-nozzle-size-quick-reference-guide-for-3m-performance-spray-gun-it.pdf" target="_blank" rel="noopener">3M · GUIDA UGELLI PSG</a> · '+
-        '<a href="https://www.orientation.ch/fr/it/professioni/carrozziere-a-verniciatore-trice-afc" target="_blank" rel="noopener">ORIENTATION.CH · CARROZZIERE VERNICIATORE AFC</a> · VEICOLO 3D: TOYOTA INNOVA ZENIX 2023 DI 3DSHOWROOM, CC BY 4.0 (ALLEGGGERITO)'
+        '<a href="https://www.orientation.ch/fr/it/professioni/carrozziere-a-verniciatore-trice-afc" target="_blank" rel="noopener">ORIENTATION.CH · CARROZZIERE VERNICIATORE AFC</a>'
     }
   };
   LAB.defineStation(def);
