@@ -16,27 +16,10 @@
     verniciatura:'Applicare fondo, base e trasparente in sicurezza.'
   };
   const mine = () => LAB.store.get('lab.results', []).filter(r=>(r.student||'')===LAB.student && r.mode===LAB.state.mode);
-  /* dove sta il pulsante di ogni fase sull'auto 3D: [posizione in frazioni dell'ingombro, verso della superficie].
-     x -1 = fianco destro, y 1 = tetto, z 1 = muso (vedi LAB.viewer3d, opzione pins) */
-  const PINS = {
-    smontaggio:   [[-.98,.25,.1],  [-1,0,0]],
-    lattoneria:   [[-1,-.3,-.25],  [-1,0,0]],
-    levabolli:    [[0,.92,-.15],   [0,1,0]],
-    carteggiatura:[[-.95,-.05,-.72],[-1,0,0]],
-    incartamento: [[-.35,-.35,.98],[0,0,1]],
-    verniciatura: [[0,.35,.62],    [0,1,0]]
-  };
-
   let car3d = null;
   function vehicle(){
-    const fig = LAB.el('figure','car'), pins = [];
-    fig.setAttribute('aria-label','Auto in 3D con i punti di lavoro delle sei fasi');
-    LAB.order.forEach(id=>{
-      const nx = P.next(), b = LAB.el('button','pin '+P.status(id)+(nx&&nx.sid===id?' next':''), P.status(id)==='done' ? '✓' : String(num(id)));
-      b.type = 'button'; b.dataset.st = id;
-      b.title = name(id); b.setAttribute('aria-label','Apri la fase '+num(id)+': '+name(id));
-      b.onclick = ()=>LAB.openStationView(id); fig.appendChild(b); pins.push({el:b, at:PINS[id][0], n:PINS[id][1]});
-    });
+    const fig = LAB.el('figure','car'), locked = !!LAB.assignment();
+    fig.setAttribute('aria-label','Auto in 3D: tocca una parte per leggerne il nome');
     const COLORS = [['Grigio','#6b7280'],['Rosso','#b00000'],['Blu','#0b3d91'],['Verde','#0e6b3a'],['Giallo','#e8a812'],['Arancio','#d35400'],['Nero','#15181c'],['Bianco','#e8e8e6']];
     const FINISHES = [['lucido','Lucido'],['opaco','Opaco'],['metallizzato','Metallizzato']];
     const saved = LAB.store.get('lab.paint', null);
@@ -46,14 +29,18 @@
     if(car3d) car3d.unmount();   // la home si ridisegna anche al cambio modalità
     const note = LAB.el('p','car-msg'), caption = LAB.el('figcaption');
     note.setAttribute('role','status'); note.hidden = true;
-    const several = LAB.vehicles.list().length>1;
-    car3d = LAB.viewer3d.mount(fig, {view:'hero', pins, paint,
+    car3d = LAB.viewer3d.mount(fig, {view:'hero', paint,
       onReady:({paintable})=>{ note.hidden = paintable; note.textContent = paintable ? '' : 'Carrozzeria non riconosciuta su questo modello: colore e finitura non applicati.'; },
       onFail:()=>{
-        if(several){ fig.classList.add('err'); note.hidden = false; note.textContent = 'Vista 3D di questo veicolo non disponibile. Scegline un altro, oppure apri le fasi dall\'elenco «Il tuo percorso».'; return; }
-        fig.className = 'car off'; fig.removeAttribute('aria-label');
-        fig.innerHTML = '<p>Vista 3D non disponibile su questo dispositivo. Le sei fasi si aprono dall\'elenco «Il tuo percorso».</p>';
+        /* senza 3D i nomi delle parti si scelgono da un elenco; veicolo e colore restano disponibili */
+        fig.classList.add('off'); fig.removeAttribute('aria-label'); dropList();
+        const box = LAB.el('div','partlist', '<p>Vista 3D non disponibile: scegli una parte dall\'elenco.</p><div class="v3d-parts"></div><output></output>');
+        LAB.viewer3d.heroList().forEach(id=>{ const b = LAB.el('button'); b.type='button'; b.textContent = LAB.viewer3d.heroName(id);
+          b.onclick = ()=>{ box.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x===b))); box.querySelector('output').textContent = b.textContent; };
+          box.querySelector('.v3d-parts').appendChild(b); });
+        fig.insertBefore(box, fig.firstChild);
       }});
+    function dropList(){ fig.querySelectorAll('.partlist').forEach(x=>x.remove()); }
     /* due tendine, una sola aperta per volta */
     const tools = LAB.el('div','cartools'), panels = [];
     function dropdown(cls, html, id, what){
@@ -73,7 +60,7 @@
       const b = LAB.el('button','veh-item'); b.type='button'; b.dataset.v=v.id;
       b.appendChild(LAB.el('strong')).textContent = v.name;
       b.appendChild(LAB.el('small')).textContent = v.author+' · '+v.license;
-      b.onclick = ()=>{ if(!LAB.vehicles.select(v.id)) return; fig.classList.remove('err'); note.hidden = true; mark(); car3d.setVehicle(v.id); };
+      b.onclick = ()=>{ if(!LAB.vehicles.select(v.id)) return; fig.classList.remove('off'); dropList(); note.hidden = true; mark(); car3d.setVehicle(v.id); };
       veh.bar.appendChild(b);
     });
     mark();
@@ -102,27 +89,28 @@
     FINISHES.forEach(([f,label])=>{ const b = LAB.el('button','finish',label); b.type='button'; b.dataset.f=f;
       b.onclick=()=>{ paint.finish=f; apply(); }; fin.appendChild(b); });
     bar.appendChild(sw); bar.appendChild(fin); bar.appendChild(rgb);
-    fig.appendChild(tools); fig.appendChild(bar); fig.appendChild(veh.bar); apply();
+    if(!locked){ fig.appendChild(tools); fig.appendChild(bar); fig.appendChild(veh.bar); }   // assegnazione: veicolo e colore li sceglie il professore
+    apply();
     fig.appendChild(note); fig.appendChild(caption);
     return fig;
   }
 
   const P = LAB.path = {
     done(sid){
-      const r = mine().filter(x=>x.station===sid);
-      return {ex:r.some(x=>x.kind==='esercitazione'), quiz:r.some(x=>x.kind==='quiz')};
+      const r = mine().filter(x=>x.station===sid), a = LAB.assignment(), lv = a && a.level!=null ? a.level+1 : 0;
+      return {ex:r.some(x=>x.kind==='esercitazione'), quiz:r.some(x=>x.kind==='quiz' && (!lv || x.level===lv))};
     },
     status(sid){
       const d = P.done(sid);
       return d.ex&&d.quiz ? 'done' : (d.ex||d.quiz||LAB.state.lastStation===sid) ? 'cur' : 'todo';
     },
-    count(){ return LAB.order.filter(id=>P.status(id)==='done').length; },
+    count(){ return LAB.active().filter(id=>P.status(id)==='done').length; },
     /* prossimo passo: prima si chiude la fase "from", poi la prima incompleta che segue (ripartendo dall'inizio).
        Ritorna {sid, tab:'s'|'e'|'q'} oppure null se il percorso è finito. */
     next(from){
-      const n = LAB.order.length, i = from ? LAB.order.indexOf(from) : 0;
+      const ids = LAB.active(), n = ids.length, i = Math.max(0, ids.indexOf(from));
       for(let k=0;k<n;k++){
-        const sid = LAB.order[(i+k)%n], d = P.done(sid);
+        const sid = ids[(i+k)%n], d = P.done(sid);
         if(d.ex && d.quiz) continue;
         return {sid:sid, tab: !d.ex&&!d.quiz&&sid!==from ? 's' : !d.ex ? 'e' : 'q'};
       }
@@ -168,13 +156,13 @@
 
     summary(){
       const all = mine();
-      const rows = LAB.order.map(id=>{
+      const rows = LAB.active().map(id=>{
         const r = all.filter(x=>x.station===id), q = r.filter(x=>x.kind==='quiz'), e = r.filter(x=>x.kind==='esercitazione').pop();
         const best = q.reduce((a,x)=>!a||x.score>a.score?x:a, null);
         return '<li><b>'+name(id)+'</b>: '+(e?'esercitazione fatta (errori: '+e.errors+')':'esercitazione da fare')+
           ' · '+(best?'quiz '+best.score+'/'+best.of:'quiz da fare')+'</li>';
       }).join('');
-      LAB.modal('<h2 class="kg">HAI COMPLETATO IL PERCORSO</h2><p>'+(LAB.student?'<b>'+esc(LAB.student)+'</b>, hai':'Hai')+' concluso tutte le 6 fasi.</p><ol>'+rows+'</ol>',
+      LAB.modal('<h2 class="kg">HAI COMPLETATO IL PERCORSO</h2><p>'+(LAB.student?'<b>'+esc(LAB.student)+'</b>, hai':'Hai')+' concluso '+(LAB.assignment()?'tutto il lavoro assegnato':'tutte le 6 fasi')+'.</p><ol>'+rows+'</ol>',
         [{label:'ESPORTA RISULTATI', cls:'primary', fn:()=>{ LAB.exportResults(); P.summary(); }},
          {label:'TERMINA SESSIONE', cls:'red', fn:()=>LAB.endSession()},
          {label:'TORNA AL PERCORSO', fn:()=>LAB.showMap()}]);
@@ -184,12 +172,13 @@
     render(box){
       const n = P.count(), next = P.next(), LABEL = {done:'✓ COMPLETATA', cur:'IN CORSO', todo:'DA FARE'};
       const mode = LAB.state.mode==='verifica' ? 'Verifica' : 'Lezione';
-      // anello a sei segmenti: ognuno si colora quando la sua fase è completata
-      const ring = LAB.order.map((id,i)=>(P.status(id)==='done'?'var(--st-'+id+')':'var(--line-2)')+' '+(i*60+3)+'deg '+(i*60+57)+'deg, #0000 0 '+(i*60+63)+'deg').join(',');
+      const ids = LAB.active(), tot = ids.length, assigned = !!LAB.assignment(), deg = 360/tot;
+      // anello a segmenti, uno per fase: si colora quando la fase è completata
+      const ring = ids.map((id,i)=>(P.status(id)==='done'?'var(--st-'+id+')':'var(--line-2)')+' '+(i*deg+3)+'deg '+((i+1)*deg-3)+'deg, #0000 0 '+((i+1)*deg+3)+'deg').join(',');
       box.innerHTML = '<header class="greet"><div>'+
         '<h2>'+(LAB.student ? 'Ciao, '+esc(LAB.student) : 'Benvenuto in officina')+'</h2>'+
-        '<p>Modalità '+mode+': sei fasi, dalla portiera smontata alla vernice finita.</p></div>'+
-        '<div class="ring" style="background:conic-gradient(from -3deg,#0000 0 3deg,'+ring+')" role="progressbar" aria-label="Fasi completate" aria-valuemin="0" aria-valuemax="6" aria-valuenow="'+n+'"><span><b>'+n+'</b>di 6</span></div></header>';
+        '<p>Modalità '+mode+(assigned ? ': lavoro assegnato dal professore.' : ': sei fasi, dalla portiera smontata alla vernice finita.')+'</p></div>'+
+        '<div class="ring" style="background:conic-gradient(from -3deg,#0000 0 3deg,'+ring+')" role="progressbar" aria-label="Fasi completate" aria-valuemin="0" aria-valuemax="'+tot+'" aria-valuenow="'+n+'"><span><b>'+n+'</b>di '+tot+'</span></div></header>';
       box.appendChild(LAB.photoFigure('interno','Il laboratorio vero: banchi di lavoro e carrelli attrezzi.','labbanner'));
       const hero = LAB.el('div','hero'), now = LAB.el('div'); box.appendChild(hero); hero.appendChild(vehicle()); hero.appendChild(now);
       if(next) now.dataset.st = next.sid;
@@ -201,7 +190,7 @@
       }
       box.appendChild(LAB.el('h3','sect','Il tuo percorso'));
       const ol = LAB.el('ol','path');
-      LAB.order.forEach(id=>{
+      ids.forEach(id=>{
         const s = P.status(id), d = P.done(id), li = LAB.el('li',s); li.dataset.st = id;
         const mark = (label, v) => '<span class="mark'+(v?' ok':'')+'">'+(v?'✓ ':'○ ')+label+'<span class="sr">: '+(v?'fatto':'da fare')+'</span></span>';
         const b = LAB.el('button', s, '<span class="n">'+(s==='done'?'✓':num(id))+'</span><span class="ic">'+LAB.icon(id)+'</span>'+
@@ -210,6 +199,7 @@
         b.onclick = ()=>LAB.openStationView(id); li.appendChild(b); ol.appendChild(li);
       });
       box.appendChild(ol);
+      if(assigned) return;
       box.appendChild(LAB.el('h3','sect','Il laboratorio vero'));
       const gal = LAB.el('div','labgallery');
       [['porta','La porta del Laboratorio Carrozzieri'],['porta-sfondo','Ingresso a porta aperta'],['banco-alto','Banco di lavoro con morse, dall\'alto'],['banco-morse','Banco e morse'],['carrello','Carrello attrezzi'],['cassetti-chiavi','Cassetto delle chiavi'],['cassetti-cacciaviti','Cacciaviti, bussole e punzoni'],['martelli-tassi','Martelli e tassi da lattoniere'],['armadio-lattoneria','Armadio lattoneria'],['tiro-lamiera','Pistola di tiro per lamiera'],['levigatrice','Levigatrice rotorbitale'],['disco-abrasivo','Disco abrasivo con fori di aspirazione'],['armadio-stucco','Stucco e carte abrasive'],['detailing','Armadio car detailing'],['armadio-vernici','Vernici, fondi e pistole'],['pistola','Pistola a spruzzo']].forEach(([id,cap])=>gal.appendChild(LAB.photoFigure(id,cap)));

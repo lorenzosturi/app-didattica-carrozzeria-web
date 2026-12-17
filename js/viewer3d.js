@@ -2,9 +2,8 @@
    Carica solo il veicolo scelto (js/vehicles.js), in home e in tutte le sezioni. I modelli incorporati in js/vendor funzionano anche col doppio clic su index.html.
    Si carica solo quando serve. Se WebGL o il modello mancano chi ha montato decide cosa mostrare (opts.onFail).
    LAB.viewer3d.mount(host, opts) → { dent(v), stucco(a), coat(k), cover(zona, attrezzo), clearCovers(), flash(zona), setVehicle(id), unmount() }
-   opts: { vehicle:id (assente = scelto), onReady({paintable}), zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto', label, pins:[{el, at:[x,y,z], n:[x,y,z]}], onFail }
-   Con "pins" è la vetrina della home: rotazione completa orizzontale e verticale, zoom a pizzico/rotella, niente selezione parti, pulsanti HTML ancorati all'auto
-   (at = frazioni -1..1 dell'ingombro, n = verso in cui guarda la superficie). */
+   opts: { vehicle:id (assente = scelto), onReady({paintable}), zones:[id] (assente = tutte), list:[id], onPick(id), onHover(nome), dent:bool, view:'porta'|'lato'|'auto'|'hero', label, onFail }
+   view:'hero' è la vetrina della home: rotazione completa, zoom, clic su una parte = resta evidenziata col suo nome. */
 (function(){
   const LAB = window.LAB;
 
@@ -70,18 +69,28 @@
   const dentR = p => Math.hypot((p.z-DENT.z)/DENT.rz, (p.y-DENT.y)/DENT.ry);
   const COVER = {nastro:['#e4cc8c',.96,.85], cordolo:['#f2c230',1,.9], film:['#c9b8ee',.62,.12], carta:['#b79566',1,.95], sfuma:['#7fd1bd',.96,.8]};
 
-  /* allontana i punti troppo vicini (così ogni pulsante resta toccabile) e li tiene dentro il riquadro */
-  function spread(pts, min, w, h){
-    const keep = p => { p.x = Math.max(26, Math.min(w-26, p.x)); p.y = Math.max(26, Math.min(h-26, p.y)); };
-    pts.forEach(keep);
-    for(let k=0;k<60;k++) for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
-      const a = pts[i], b = pts[j], dx = b.x-a.x, dy = b.y-a.y, d = Math.hypot(dx,dy);
-      if(d>=min) continue;
-      const ux = d ? dx/d : Math.cos(j), uy = d ? dy/d : Math.sin(j), m = (min-d)/2;
-      a.x -= ux*m; a.y -= uy*m; b.x += ux*m; b.y += uy*m; keep(a); keep(b);
-    }
-    return pts;
+  /* ---- home: parti con lato e posizione, nomi per lo studente ---- */
+  const HERO = {   // [nome, genere m/f per "destro/destra"; assente = nessun lato]
+    door:['Portiera anteriore','f'], rdoor:['Portiera posteriore','f'], handle:['Maniglia anteriore','f'], rhandle:['Maniglia posteriore','f'],
+    mirror:['Specchietto','m'], glass:['Vetro anteriore','m'], rglass:['Vetro posteriore','m'], quarterglass:['Vetro laterale posteriore','m'],
+    fender:['Parafango anteriore','m'], rear:['Parafango posteriore','m'], wheel:['Ruota anteriore','f'], rwheel:['Ruota posteriore','f'],
+    headlight:['Faro','m'], taillight:['Fanale','m'], sill:['Sottoporta','m'], pillar:['Montante','m'], trim:['Modanatura','f'],
+    hood:['Cofano'], roof:['Tetto'], windshield:['Parabrezza'], rearwindow:['Lunotto'], bumperF:['Paraurti anteriore'], bumperR:['Paraurti posteriore']
+  };
+  /* id di classify + punto (misure di riferimento) -> id con portiera posteriore distinta e lato (_l = sinistro) */
+  function heroPart(id, p){
+    if(!id) return null;
+    let base = id.replace(/_l$/,'');
+    if(base==='rear' && p.z>-0.9) base = 'rdoor';
+    else if((base==='glass' || base==='handle') && p.z<0.18) base = 'r'+base;
+    const h = HERO[base];
+    return h ? base+(h[1] && p.x>0 ? '_l' : '') : null;
   }
+  function heroName(id){
+    const [name, g] = HERO[id.replace(/_l$/,'')];
+    return g ? name+' '+(id.endsWith('_l') ? 'sinistr' : 'destr')+(g==='f' ? 'a' : 'o') : name;
+  }
+  const heroList = ()=>Object.keys(HERO).flatMap(k=>HERO[k][1] ? [k, k+'_l'] : [k]);
 
   const live = new Set();
   let libs;
@@ -155,7 +164,7 @@
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0xffffff);   // ovunque: sfondo totalmente bianco, neutro
     const pm = new THREE.PMREMGenerator(renderer);
     const env = pm.fromScene(new RoomEnvironment(), 0.03); scene.environment = env.texture; if('environmentIntensity' in scene) scene.environmentIntensity = 0.62; pm.dispose();
-    const hero = !!opts.pins;
+    const hero = opts.view==='hero';
     const VEH = LAB.vehicles, inner = model.scene.clone(true), car = new THREE.Group(); car.add(inner); scene.add(car); car.updateMatrixWorld(true);
     const raw = new THREE.Box3().setFromObject(car, true);   // preciso: le ruote sono sterzate
     const fit = VEH.normalize({min:raw.min.toArray(), max:raw.max.toArray()}, veh.rotationY);
@@ -165,7 +174,8 @@
     const sx = (bb.max.x-bb.min.x)/2/VEH.REF.halfW || 1, sy = bb.max.y/VEH.REF.height || 1;
     const toRef = p => V(p.x/sx, p.y/sy, p.z), fromRef = (x,y,z) => V(x*sx, y*sy, z);
     const kindOf = mesh => mesh.userData.kind;
-    const cls = (mesh, p) => veh.profile==='innova' ? classify(mesh, toRef(p)) : classifyByKind(kindOf(mesh), toRef(p));
+    const cls = (mesh, p) => { const r = toRef(p), z = veh.profile==='innova' ? classify(mesh, r) : classifyByKind(kindOf(mesh), r); return hero ? heroPart(z, r) : z; };
+    const label = id => hero ? heroName(id) : nameOf(id);
     const meshes = []; const owned = []; const own = x => (owned.push(x), x);
     car.traverse(o=>{ if(o.isMesh){ o.castShadow = true; meshes.push(o);
       if(!o.geometry.attributes.normal) o.geometry.computeVertexNormals();
@@ -355,7 +365,7 @@
     const canvas = renderer.domElement;
     canvas.tabIndex = 0;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', veh.name+' in 3D: trascina con un dito in ogni direzione per ruotarla, pizzica con due dita o usa la rotella per lo zoom, frecce per ruotare, + e - per lo zoom'+(hero?'':', tocca una parte per sceglierla'));
+    canvas.setAttribute('aria-label', veh.name+' in 3D: trascina con un dito in ogni direzione per ruotarla, pizzica con due dita o usa la rotella per lo zoom, frecce per ruotare, + e - per lo zoom'+', tocca una parte per sceglierla');
     const controls = new OrbitControls(camera, canvas);
     canvas.style.touchAction = 'none';   // un dito sul modello ruota in ogni direzione; fuori dal modello la pagina scorre
     controls.enablePan = false; controls.minDistance = 2.2; controls.maxDistance = 12; controls.zoomSpeed = 1;
@@ -483,7 +493,7 @@
     const tip = document.createElement('div'); tip.className = 'v3d-tip'; tip.setAttribute('aria-live','polite'); stage.appendChild(tip);
     const mark = document.createElement('div'); mark.className = 'v3d-mark'; mark.textContent = opts.label||''; if(opts.label) stage.appendChild(mark);
     const coarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
-    const say = id => { tip.textContent = id ? nameOf(id) : (coarse ? 'TRASCINA IN OGNI DIREZIONE · PIZZICA CON DUE DITA PER LO ZOOM'+(hero?'':' · TOCCA UNA PARTE') : 'TRASCINA PER RUOTARE · ROTELLA PER LO ZOOM'+(hero?'':' · CLICCA UNA PARTE')); if(opts.onHover) opts.onHover(id ? nameOf(id) : null); };
+    const say = id => { tip.textContent = id ? label(id) : (coarse ? 'TRASCINA IN OGNI DIREZIONE · PIZZICA CON DUE DITA PER LO ZOOM · TOCCA UNA PARTE' : 'TRASCINA PER RUOTARE · ROTELLA PER LO ZOOM · CLICCA UNA PARTE'); tip.classList.toggle('sel', hero && !!id); if(opts.onHover) opts.onHover(id ? label(id) : null); };
     say(null);
 
     /* elenco parti: alternativa da tastiera e da tocco al clic sul modello */
@@ -499,7 +509,8 @@
     }
 
     function pick(id){
-      highlight(id); say(id); clearTimeout(flashTimer); flashTimer = setTimeout(()=>highlight(null), 900);
+      highlight(id); say(id); clearTimeout(flashTimer);
+      if(!hero) flashTimer = setTimeout(()=>highlight(null), 900);   // in home la parte resta accesa
       if(opts.onPick) opts.onPick(id);
     }
 
@@ -523,35 +534,24 @@
       return z && (!zones || zones.includes(z)) ? z : null;
     }
     let down = null, moveReq = 0;
-    if(!hero){          // in vetrina non si selezionano parti
-    canvas.addEventListener('pointerdown', e=>{ down = {x:e.clientX, y:e.clientY, t:Date.now()}; });
+    const moved = e => Math.hypot(e.clientX-down.x, e.clientY-down.y)>=14;
+    canvas.addEventListener('pointerdown', e=>{ down = e.isPrimary===false ? null : {x:e.clientX, y:e.clientY, t:Date.now()}; });   // due dita = zoom, non selezione
     canvas.addEventListener('pointerup', e=>{
-      if(down && Math.hypot(e.clientX-down.x, e.clientY-down.y)<14 && Date.now()-down.t<600){ const z = zoneAt(e); if(z) pick(z); }   // tocco del dito: tolleranza ampia, un trascinamento non seleziona per errore
+      // tocco del dito: tolleranza ampia, un trascinamento non seleziona per errore
+      if(down && !moved(e) && Date.now()-down.t<600){ const z = zoneAt(e); if(z) pick(z); else if(hero){ highlight(null); say(null); } }
       down = null;
     });
     canvas.addEventListener('pointercancel', ()=>{ down = null; });
     canvas.addEventListener('pointermove', e=>{
-      if(down || e.pointerType==='touch' || moveReq) return;
+      if(down && moved(e)) down = null;   // è una rotazione, anche se poi il puntatore torna dov'era partito
+      if(hero || down || e.pointerType==='touch' || moveReq) return;
       moveReq = requestAnimationFrame(()=>{ moveReq = 0; const z = zoneAt(e); highlight(z); say(z); canvas.style.cursor = z ? 'pointer' : 'grab'; });
     });
-    canvas.addEventListener('pointerleave', ()=>{ highlight(null); say(null); });
-    }
+    canvas.addEventListener('pointerleave', ()=>{ if(!hero){ highlight(null); say(null); } });
 
     let req = 0, gone = false;
     function draw(){ if(!req) req = requestAnimationFrame(()=>{ req = 0; if(floor) floor.visible = true; renderer.render(scene, camera); placeMark(); }); }
-    const center = bb.getCenter(V()), half = bb.getSize(V()).multiplyScalar(.5);
-    function placePins(){
-      if(!hero) return;
-      const w = stage.clientWidth, hh = stage.clientHeight, view = camera.position.clone().sub(controls.target).normalize();
-      const pts = opts.pins.map(pin=>{
-        const p = V(...pin.at).multiply(half).add(center).project(camera);
-        pin.el.classList.toggle('far', p.z>1 || V(...pin.n).dot(view) < -0.15);   // lato nascosto: attenuato ma sempre cliccabile
-        return {x:(p.x+1)/2*w, y:(1-p.y)/2*hh};
-      });
-      spread(pts, 56, w, hh).forEach((p,i)=>{ opts.pins[i].el.style.left = p.x+'px'; opts.pins[i].el.style.top = p.y+'px'; });
-    }
     function placeMark(){
-      placePins();
       if(!opts.label) return;
       const p = fromRef(-1.02, DENT.y+DENT.ry, DENT.z).project(camera);
       mark.style.display = state.dent>0.3 && camera.position.x<-0.9 && Math.abs(p.x)<1 && Math.abs(p.y)<1 ? 'block' : 'none';
@@ -584,5 +584,5 @@
     };
   }
 
-  LAB.viewer3d = { mount, classify, classifyByKind, nameOf, spread, disposeAll(){ Array.from(live).forEach(h=>h.unmount()); } };
+  LAB.viewer3d = { mount, classify, classifyByKind, nameOf, heroPart, heroName, heroList,disposeAll(){ Array.from(live).forEach(h=>h.unmount()); } };
 })();

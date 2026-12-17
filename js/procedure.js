@@ -13,7 +13,7 @@
     const PEN = Object.assign({DPI:5, ORDINE:8, ATTREZZO:6, SCELTA:6}, cfg.pen||{});
     root.innerHTML = '<div class="ex"><div class="card"><h3>PASSI</h3><ul class="steps" id="steps"></ul></div>'+
       '<div><div id="guide"></div><div class="stagebox">'+
-      '<div class="hud"><div class="pill" id="zname">TOCCA UNA PARTE DELLA PORTIERA</div></div></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
+      '<div class="hud"><div class="pill" id="zname">TOCCA UNA PARTE DELLA PORTIERA</div></div></div><div id="spray"></div><div class="fb" id="fb" role="status" aria-live="polite"></div></div>'+
       '<div class="card pal" id="pal"></div></div>';
     const $ = s => root.querySelector(s);
     const fbEl = $('#fb');
@@ -69,6 +69,7 @@
         err('ATTREZZO','ATTREZZO NON ADATTO: '+cfg.tools[ST.tool].l, (s.wrong&&s.wrong[ST.tool]) || s.wrongDefault || ('PER QUESTO PASSO SERVE: '+B(s.ok.map(k=>cfg.tools[k].l).join(' / ')))+'.', 'att:'+ST.phase+':'+ST.tool);
         return;
       }
+      if(s.spray){ fb('info','SPRUZZA TRASCINANDO SUL '+B('PANNELLO')+' QUI SOTTO.'); LAB.scrollToEl($('#spray')); return; }
       applyFx(Object.assign({flash:z}, s.fx||{}));
       next(s.okMsg || ('BENE: PASSO '+B(s.t)+' COMPLETATO.'));
     }
@@ -104,9 +105,26 @@
         h += '<h5>DOMANDA</h5><p style="margin:2px 0 6px;font-size:15px">'+s.q+'</p><div class="row">'+s.opts.map((o,k)=>'<button class="tbtn full optbtn" data-a="opt:'+k+'">'+o.t+'</button>').join('')+'</div>';
       }
       h += '<div class="row" style="margin-top:6px"><button class="tbtn full" data-a="reset">RICOMINCIA</button></div>';
-      $('#pal').innerHTML = h;
+      $('#pal').innerHTML = h; LAB.toolPics($('#pal'), SID);
     }
-    const renderAll = () => { renderGuide(); renderSteps(); renderPal(); };
+    const renderAll = () => { renderGuide(); renderSteps(); renderPal(); renderSpray(); };
+    /* passi "spray": la mano si dà sul pannello, col gesto (js/spray.js) */
+    let spray = null;
+    function renderSpray(){
+      const s = steps[ST.phase], on = !!(s && s.spray && ST.tool==='pistola');
+      if(spray && spray.phase===ST.phase && on) return;
+      if(spray){ spray.unmount(); spray = null; }
+      if(!on) return;
+      const phase = ST.phase;
+      spray = LAB.spray.mount($('#spray'), {coat:s.spray, color:(LAB.store.get('lab.paint', null)||{}).color,
+        canStart:dpiGate,
+        onResult:r=>{
+          if(r.ok){ applyFx(s.fx); next((s.okMsg||'MANO COMPLETATA.')+' '+r.text); }
+          else err(r.code, r.title, r.text, r.code+':'+phase);
+        }});
+      spray.phase = phase;
+      LAB.scrollToEl($('#spray'));
+    }
 
     function finish(){
       const errs = LAB.runErrors(SID), v = LAB.state.mode==='verifica', sc = LAB.score(SID);
@@ -126,7 +144,8 @@
 
     root.addEventListener('click', e=>{
       const b = e.target.closest('[data-a]'); if(!b) return; const a = b.dataset.a;
-      if(a.startsWith('tool:')){ ST.tool = a.slice(5); renderPal(); fb('info','ATTREZZO: '+B(cfg.tools[ST.tool].l)+'. ORA TOCCA LA PORTIERA.'); }
+      if(a.startsWith('tool:')){ ST.tool = a.slice(5); renderPal(); const s = steps[ST.phase];
+        fb('info','ATTREZZO: '+B(cfg.tools[ST.tool].l)+'. '+(s&&s.spray&&ST.tool==='pistola' ? 'ORA SPRUZZA SUL PANNELLO.' : 'ORA TOCCA LA PORTIERA.')); renderSpray(); }
       else if(a.startsWith('opt:')) choose(parseInt(a.slice(4),10));
       else if(a==='reset') LAB.emit('restart');
     });
@@ -134,6 +153,6 @@
     LAB.on('dpi', onDpi);
     fb('info','BENVENUTO ALLA PROVA TECNICA. INDOSSA I '+B('DPI')+' E SEGUI I PASSI.');
     refresh(); renderAll();
-    return { unmount(){ ST.alive = false; v3.unmount(); LAB.off('dpi', onDpi); LAB.setNeeded([]); } };
+    return { unmount(){ ST.alive = false; if(spray) spray.unmount(); v3.unmount(); LAB.off('dpi', onDpi); LAB.setNeeded([]); } };
   };
 })();

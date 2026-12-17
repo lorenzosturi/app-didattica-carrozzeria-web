@@ -21,7 +21,7 @@ Contenuti, domande, procedure, punteggi, monete, CSV e salvataggi sono gli stess
 Apri `index.html` nel browser (nessun server, nessuna connessione: il font Barlow è in `fonts/`).
 
 ## Veicolo 3D
-In cima alla home (auto da ruotare, con i pulsanti 1-6 delle fasi), nella sezione *Veicolo di riferimento* e nelle prove di smontaggio, lattoneria, levabolli, incartamento e verniciatura
+In cima alla home (auto da ruotare: un clic o un tocco su una parte la evidenzia e ne scrive il nome; senza WebGL c'è l'elenco delle parti), nella sezione *Veicolo di riferimento* e nelle prove di smontaggio, lattoneria, levabolli, incartamento e verniciatura
 c'è un'auto 3D: trascina per ruotare, rotella o pizzico per lo zoom, frecce e `+`/`-` da tastiera. Sotto il modello ci sono i pulsanti
 di rotazione, **+** / **−** per lo zoom (con limiti minimo e massimo) e vista iniziale.
 Si clicca direttamente la parte, oppure il suo nome sotto il modello. Tutto è locale (nessun CDN) e funziona col doppio clic.
@@ -97,8 +97,13 @@ Nella schermata del percorso, sotto le 6 fasi, quattro card. Ogni strumento ha *
 Gli strumenti sono accessibili anche in Verifica, glossario compreso.
 
 ## Uso in classe
-- **Nome studente**: pulsante in alto. Monete, record dei quiz e risultati sono separati per nome
-  (salvati nel browser di quel PC). Senza nome vale un profilo unico.
+- **Nome e cognome**: richiesti a ogni avvio (e dopo **Termina sessione**); si cambiano dal pulsante in alto. Monete, record dei quiz
+  e risultati sono separati per nome (salvati nel browser di quel PC).
+- **Professore**: pulsante in alto, con nome e password dell'insegnante. Si scelgono veicolo, colore e finitura, una o più lavorazioni
+  (con i loro quiz) e il livello; dopo **Conferma** lo studente vede solo quelle. L'assegnazione resta in quel browser finché il professore
+  non la modifica o la annulla. È una barriera didattica, non una protezione.
+- **Verniciatura**: fondo, base e trasparente si spruzzano trascinando sul pannello; contano velocità e copertura.
+- **Foto del laboratorio**: da rifare. Levabolli non ha foto proprie, quindi la sua scheda non ne mostra.
 - **Esporta risultati**: scarica un CSV (`data, studente, postazione, tipo, modalità, livello, punteggio, errori`)
   con tutte le esercitazioni e i quiz completati su quel browser.
 - **Verifica bloccata**: apri `index.html?modo=verifica` e lo studente non vede il pulsante Lezione.
@@ -124,6 +129,8 @@ node tests/check-entrance.js # porta d'ingresso (stessa nota su jsdom)
 node tests/check-revolution.js # anteprima: home, stepper, testi, CSS telefono (stessa nota su jsdom)
 ```
 Quando aggiungi domande: la risposta giusta non deve essere riconoscibile dalla lunghezza (il controllo lo segnala).
+
+`node tests/check-novita.js` prova nome e cognome, professore, parti del veicolo, verniciatura e immagini degli attrezzi.
 
 `node tests/check-tools.js` prova gli strumenti del laboratorio (stessa nota su jsdom).
 File degli strumenti: `js/tools.js` · `js/scenarios.js` · `js/didactic.js` · `js/quote.js` · `js/glossary.js`.

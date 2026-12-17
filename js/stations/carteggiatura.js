@@ -245,7 +245,7 @@
       if(ST.phase>=8 && ST.phase<=10) h += tb('ristucca','↺ RISTUCCA (ZONA BASSA)',false,'full warn');
       h += tb('reset','RICOMINCIA',false,'full')+'</div>';
       if(LAB.state.mode==='lezione') h += '<div class="prog" id="prog"></div>';
-      $('#pal').innerHTML = h;
+      $('#pal').innerHTML = h; LAB.toolPics($('#pal'), SID);
     }
     function renderProg(){
       const el = $('#prog'); if(!el) return;

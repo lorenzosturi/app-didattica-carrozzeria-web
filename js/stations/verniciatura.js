@@ -35,7 +35,7 @@
          {t:'CABINA SPORCA, TANTO LA VERNICE COPRE', ok:false, msg:'LA POLVERE SI DEPOSITA SULLA VERNICE FRESCA E SI VEDE.'},
          {t:'MAGLIONE DI LANA E MANI NUDE', ok:false, msg:'LE FIBRE E IL GRASSO CONTAMINANO LA VERNICE.'}
        ], okMsg:'AMBIENTE PRONTO: ARIA PULITA E CABINA IN ORDINE.'},
-      {t:'FONDO', kind:'zone', zone:'door', ok:['pistola'], dpi:SPRAY,
+      {t:'FONDO', kind:'zone', zone:'door', ok:['pistola'], spray:'fondo', dpi:SPRAY,
        txt:'APPLICA IL '+B('FONDO')+' CON LA PISTOLA: SERVE A UNIFORMARE LA SUPERFICIE E RIEMPIRE LE PICCOLE IMPERFEZIONI.',
        tips:['PISTOLA PERPENDICOLARE, DISTANZA COSTANTE'],
        wrongDefault:'IL FONDO SI APPLICA CON LA '+B('PISTOLA A SPRUZZO')+', NON CON ALTRI ATTREZZI.',
@@ -58,8 +58,8 @@
          {t:'MOLTO VICINA PER FARE PRIMA', ok:false, msg:'TROPPO VICINA: COLATURE E BUCCIA D\'ARANCIA.'},
          {t:'MOLTO LONTANA, DA UNA SOLA PASSATA', ok:false, msg:'TROPPO LONTANA: SPRUZZO ASCIUTTO E SUPERFICIE OPACA.'}
        ], okMsg:'TECNICA CORRETTA.'},
-      {t:'BASE (COLORE)', kind:'zone', zone:'door', ok:['pistola'], dpi:SPRAY,
-       txt:'APPLICA LA '+B('BASE ROSSA')+' A MANI SOVRAPPOSTE CON LA PISTOLA.',
+      {t:'BASE (COLORE)', kind:'zone', zone:'door', ok:['pistola'], spray:'base', dpi:SPRAY,
+       txt:'APPLICA LA '+B('BASE (COLORE)')+' A MANI SOVRAPPOSTE CON LA PISTOLA.',
        tips:['MANI SOTTILI E REGOLARI'],
        wrongDefault:'LA BASE SI APPLICA CON LA '+B('PISTOLA A SPRUZZO')+'.',
        okMsg:'BASE APPLICATA.', fx:{coat:'base'}},
@@ -71,7 +71,7 @@
          {t:'ASPETTO UN GIORNO INTERO', ok:false, msg:'TROPPO TEMPO: PROBLEMI DI ADESIONE TRA GLI STRATI.'},
          {t:'LUCIDO LA BASE', ok:false, msg:'LA BASE NON SI LUCIDA TRA UNA MANO E L\'ALTRA.'}
        ], okMsg:'EVAPORAZIONE RISPETTATA.'},
-      {t:'TRASPARENTE', kind:'zone', zone:'door', ok:['pistola'], dpi:SPRAY,
+      {t:'TRASPARENTE', kind:'zone', zone:'door', ok:['pistola'], spray:'clear', dpi:SPRAY,
        txt:'APPLICA IL '+B('TRASPARENTE')+'. PREPARA SOLO LA QUANTITÀ NECESSARIA: INIZIA SUBITO A REAGIRE.',
        tips:['SCEGLI LA TAZZA DEL FORMATO ADATTO'],
        wrongDefault:'IL TRASPARENTE SI APPLICA CON LA '+B('PISTOLA A SPRUZZO')+'.',

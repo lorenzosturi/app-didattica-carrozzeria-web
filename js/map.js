@@ -40,6 +40,7 @@
     view.innerHTML = '';
     const wrap = LAB.el('div','mapwrap');
     const path = LAB.el('section'); path.id = 'pathbox'; wrap.appendChild(path); LAB.path.render(path);
+    if(LAB.assignment()){ view.appendChild(wrap); return; }   // lavoro assegnato: solo il percorso scelto dal professore
     LAB.tools.render(wrap);
     const plan = LAB.el('details','plan'); plan.innerHTML = '<summary>Pianta del laboratorio</summary>';
     const s = svg('svg',{id:'labsvg', viewBox:'0 0 1200 600', preserveAspectRatio:'xMidYMid meet', role:'group', 'aria-label':'Pianta del laboratorio'});
@@ -129,7 +130,7 @@
   document.addEventListener('keydown', e=>{
     if(LAB.state.view!=='map' || !document.getElementById('pathbox')) return;   // niente scorciatoie davanti alla porta
     const n = parseInt(e.key,10);
-    if(n>=1 && n<=6 && LAB.order[n-1] && !document.querySelector('.modalbg')){
+    if(n>=1 && n<=6 && LAB.order[n-1] && LAB.active().includes(LAB.order[n-1]) && !document.querySelector('.modalbg')){
       const p = document.querySelector('.plan'); (p && p.open ? walkTo : LAB.openStationView)(LAB.order[n-1]);
     }
   });

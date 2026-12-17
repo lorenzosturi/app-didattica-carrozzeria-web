@@ -200,7 +200,7 @@
         tb('rem:late','DOPO GIORNI, A VERNICE INDURITA',false,'full')+
         tb('rem:oven','LASCIA IL NASTRO ANCHE NEL FORNO',false,'full')+'</div>';
       h += '<div class="row" style="margin-top:6px">'+tb('reset','RICOMINCIA',false,'full')+'</div>';
-      $('#pal').innerHTML = h;
+      $('#pal').innerHTML = h; LAB.toolPics($('#pal'), SID);
     }
     function renderAll(){ renderGuide(); renderSteps(); renderPal(); }
 

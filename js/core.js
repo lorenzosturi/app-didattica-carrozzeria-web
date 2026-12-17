@@ -72,7 +72,22 @@
   };
   LAB.student = String(LAB.store.get('lab.student','')||'');
   LAB.key = k => LAB.student ? 'lab.u.'+LAB.student+'.'+k.replace(/^lab\./,'') : k;
-  LAB.setStudent = function(n){ LAB.store.set('lab.student', String(n||'').trim().slice(0,40)); location.reload(); };
+  /* nome e cognome: almeno due parole fatte di lettere. Ritorna il nome ripulito oppure '' */
+  LAB.fullName = function(n){
+    const s = String(n||'').trim().replace(/\s+/g,' ').slice(0,40).trim();
+    return /^\p{L}[\p{L}'’.-]*( \p{L}[\p{L}'’.-]*)+$/u.test(s) ? s : '';
+  };
+  /* 'lab.named' = nome già confermato in questo avvio (sopravvive alla ricarica, non alla chiusura della scheda) */
+  LAB.isNamed = function(){
+    try{ return !!LAB.fullName(LAB.student) && sessionStorage.getItem('lab.named')==='1'; }catch(e){ return !!LAB.fullName(LAB.student); }
+  };
+  /* false = nome non valido. La pagina si ricarica solo se cambia studente (monete e record si leggono all'avvio). */
+  LAB.setStudent = function(n){
+    const s = LAB.fullName(n); if(!s) return false;
+    try{ sessionStorage.setItem('lab.named','1'); }catch(e){}
+    if(s!==LAB.student){ LAB.store.set('lab.student', s); location.reload(); }
+    return true;
+  };
   /* fine sessione: si chiude lo studente corrente. Monete, record e risultati restano salvati
      sotto il suo nome (chiavi lab.u.<nome>.* e lab.results): qui si azzera solo la sessione in corso. */
   LAB.clearSession = function(){
@@ -96,6 +111,17 @@
     a.download = 'risultati-laboratorio.csv'; document.body.appendChild(a); a.click(); a.remove();
     return all.length;
   };
+
+  /* ---- Assegnazione del professore ----
+     {vehicle, color, finish, stations:[id], level:0..2|null}; vale per tutti gli studenti di questo browser. */
+  LAB.assignment = function(){
+    const a = LAB.store.get('lab.assignment', null);
+    if(!a || !Array.isArray(a.stations)) return null;
+    const stations = LAB.order.filter(id=>a.stations.includes(id));
+    return stations.length ? Object.assign({}, a, {stations, level:[0,1,2].includes(a.level) ? a.level : null}) : null;
+  };
+  /* fasi visibili allo studente */
+  LAB.active = ()=>{ const a = LAB.assignment(); return a ? a.stations : LAB.order.slice(); };
 
   /* ---- Postazioni ---- */
   LAB.stations = {}; LAB.order = [];

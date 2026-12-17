@@ -16,6 +16,9 @@
     const bestKey = lv => LAB.key('lab.quiz.'+cfg.stationId+'.'+lv.id);
     const stName = (LAB.stations[cfg.stationId]||{}).short || 'QUESTA POSTAZIONE';
 
+    /* livello imposto dal professore (null = tutti) */
+    const only = ()=>{ const a = LAB.assignment(); return a && a.level!=null && cfg.levels[a.level] ? a.level : null; };
+
     function levels(){
       const mode = LAB.state.mode;
       let h = '<div class="quiz"><div class="qtitle"><h3>'+LAB.icon('quiz')+' '+(cfg.title||'QUIZ')+'</h3>'+
@@ -23,6 +26,7 @@
         '<p style="margin:0 0 12px;font-size:18px">SCEGLI IL <span class="kb">LIVELLO</span>: 20 DOMANDE, 4 RISPOSTE, <span class="kr">UNA SOLA GIUSTA</span>. ATTENZIONE ALLE RISPOSTE SIMILI!</p>'+
         '<div class="qlevels">';
       cfg.levels.forEach((lv,i)=>{
+        if(only()!=null && i!==only()) return;
         const b = store.get(bestKey(lv));
         h += '<button class="qcard l'+(i+1)+'" data-l="'+i+'"><span class="lv">LIVELLO '+(i+1)+'</span><span class="nm">'+lv.name+'</span>'+
           '<span class="st">'+[0,1,2,3,4].map(k=>LAB.icon('stella', k<=i?'full':'')).join('')+'</span>'+
@@ -31,7 +35,7 @@
       });
       h += '</div></div>';
       root.innerHTML = h;
-      const todo = Math.max(0, cfg.levels.findIndex(lv=>store.get(bestKey(lv))==null));
+      const todo = only()!=null ? only() : Math.max(0, cfg.levels.findIndex(lv=>store.get(bestKey(lv))==null));
       const now = LAB.el('div');
       LAB.path.nowBox(now, 'Scegli un livello. Per completare la fase basta finirne uno (20 domande).', 'INIZIA IL LIVELLO '+(todo+1), ()=>start(todo));
       root.querySelector('.qtitle').after(now);
@@ -120,7 +124,7 @@
         '<div class="stars">'+[0,1,2,3,4].map(k=>LAB.icon('stella', k<stars?'full':'')).join('')+'</div>'+
         '<h2 class="'+msg[1]+'" style="margin:6px 0">'+msg[0]+'</h2>'+(rec?'<div class="qmodebadge lezione" style="display:inline-block">NUOVO RECORD!</div>':'')+'</div>'+
         coinHtml+'<div class="qnav" style="justify-content:center"><button class="btn" id="qretry">↻ RIPROVA (RISPOSTE RIMESCOLATE)</button>'+
-        (run.li<cfg.levels.length-1?'<button class="btn" id="qnextlv">LIVELLO SUCCESSIVO →</button>':'')+
+        (only()==null && run.li<cfg.levels.length-1?'<button class="btn" id="qnextlv">LIVELLO SUCCESSIVO →</button>':'')+
         '<button class="btn" id="qlist">TUTTI I LIVELLI</button></div>';
       const wrong = run.qs.filter(q=>!q.opts[q.pick].ok);
       h += '<h3 style="margin:16px 0 4px" class="'+(wrong.length?'kr':'kg')+'">'+(wrong.length?'REVISIONE DEGLI ERRORI ('+wrong.length+')':'NESSUN ERRORE: PERFETTO!')+'</h3><div class="qrev">';

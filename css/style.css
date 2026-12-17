@@ -106,15 +106,6 @@ body.lock{overflow:hidden}
 .car figcaption{padding:8px 14px; background:var(--card); color:var(--ink-2); font-size:12px}
 .car.off{background:var(--card); padding:30px; color:var(--ink-2)}
 .car.off p{margin:0}
-.pin{position:absolute; width:52px; height:52px; margin:-26px 0 0 -26px; padding:0; display:grid; place-items:center; border-radius:50%; border:6px solid transparent; background:var(--st) padding-box; color:#fff; font-size:18px; font-weight:900; box-shadow:inset 0 0 0 3px #fff; filter:drop-shadow(0 3px 6px #0008); transition:transform .15s,opacity .2s; z-index:3}
-.car:not(.has3d) .pin{display:none}
-.pin.far{opacity:.4; z-index:2}
-.pin:focus-visible{opacity:1; z-index:4}
-.pin:hover{transform:scale(1.15)}
-.pin.done{box-shadow:inset 0 0 0 3px #7be0ad}
-.pin.next{box-shadow:inset 0 0 0 3px var(--accent); transform:scale(1.2)}
-.pin.next::after{content:""; position:absolute; inset:-6px; border-radius:50%; border:3px solid var(--accent); animation:ping 1.8s ease-out 3 both}
-@keyframes ping{from{opacity:1; transform:scale(.8)} to{opacity:0; transform:scale(1.6)}}
 #pathbox .hero .now{display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; gap:24px; padding:30px; background:var(--card); border:0; border-radius:var(--r-l); box-shadow:var(--shadow); border-top:10px solid var(--st,var(--ink))}
 #pathbox .hero .now > div{flex:0 0 auto}
 #pathbox .hero .now h3{color:var(--ink-2); font-size:15px}
@@ -446,7 +437,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
   #view{overflow:visible}
   /* barra compatta: titolo e Termina, modalità, poi studente, monete e azioni secondarie */
   .hdr{display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; padding:8px 10px;
-    grid-template-areas:"title title title title end end" "seg seg seg seg seg seg" "score score score score score score" "name name coin export err aa"}
+    grid-template-areas:"title title title prof end end" "seg seg seg seg seg seg" "score score score score score score" "name name coin export err aa"}
   .brand{grid-area:title; flex-direction:column; align-items:flex-start; justify-content:center; gap:3px}
   .brand::before{display:none}
   .hdr h1{font-size:15px; line-height:1.15}
@@ -457,6 +448,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
   .coinbadge{grid-area:coin}
   .namebtn{grid-area:name; justify-content:flex-start; padding:4px 8px}
   .lcbtn{grid-area:aa}
+  .profbtn{grid-area:prof; font-size:12px}
   .exportbtn{grid-area:export} .errbtn{grid-area:err}
   .exportbtn,.errbtn{flex-direction:column; gap:0; font-size:11px}
   .endbtn{grid-area:end; white-space:normal; line-height:1.1; text-align:center}
@@ -474,8 +466,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
   .greet{margin-bottom:14px}
   .ring{width:84px; height:84px} .ring span{width:66px; height:66px; font-size:12px} .ring b{font-size:28px}
   .hero{margin-bottom:28px; gap:12px}
-  .pin{width:48px; height:48px; margin:-24px 0 0 -24px; border-width:8px; font-size:15px}
-  .pin.next::after{inset:-8px}
   #pathbox .hero .now{padding:18px; gap:16px}
   #pathbox .hero .now p{font-size:16px}
   #pathbox .hero .now p em{margin-top:6px}
@@ -555,7 +545,6 @@ button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{o
 @media (hover:none){
   .hbtn:hover{border-color:#ffffff24}
   .endbtn:hover{border-color:#ff8a80; filter:none}
-  .pin:hover:not(.next){transform:none}
   .btn:hover,.tbtn:hover,.qopt:hover:not([disabled]):not(.sel):not(.right):not(.wrong),.dpi:hover{filter:none}
   .path button:hover,.qcard:hover{transform:none}
   .path button:not(.cur):hover{border-color:transparent}
@@ -725,3 +714,27 @@ body:not(.inex) .dpibar{display:none}
 .gphoto[data-photo="pistola"]{object-position:center 48%}
 .gphoto[data-photo="armadio-vernici"]{object-position:center 40%}
 @media (max-width:760px){.labbanner img{object-position:center 52%}.gphoto{flex-basis:82px;width:82px;height:82px}.labgallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stationphotos .labgallery{grid-template-columns:1fr}}
+
+/* ---- icone attrezzi, parti del veicolo, verniciatura, professore ---- */
+.tbtn .toolpic{display:block; width:30px; height:30px; margin:0 auto 4px}
+.car .v3d-tip.sel{font-size:18px; font-weight:800; padding:9px 14px}
+.partlist{padding:16px; background:var(--card)}
+.partlist .v3d-parts{background:transparent; padding:0}
+.partlist button[aria-pressed="true"]{background:var(--graphite); border-color:var(--graphite); color:#fff}
+.partlist output{display:block; min-height:1.4em; margin-top:10px; font-size:20px; font-weight:800}
+.spraybox{margin-top:10px}
+.spraybox canvas{display:block; width:100%; height:auto; border-radius:var(--r-s); background:#c9d0d9; touch-action:none; cursor:crosshair; -webkit-user-select:none; user-select:none}
+/* le tre zone corrispondono a LAB.spray.SLOW e FAST su una scala 0-2 */
+.speed{display:grid; grid-template-columns:35fr 75fr 90fr; margin:10px 0 4px; position:relative; height:18px; border-radius:99px; overflow:hidden; background:var(--rosso)}
+.speed span:nth-child(2){background:var(--verde)}
+.speed span:nth-child(3){background:var(--accent)}
+.speed i{position:absolute; top:0; bottom:0; left:0; width:6px; margin-left:-3px; background:#fff; box-shadow:0 0 0 2px var(--graphite)}
+.spraybox output{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-weight:800; font-size:16px}
+.spraybox .row{display:flex; gap:8px; margin-top:8px}
+.profform{display:grid; gap:14px; max-width:640px}
+.profform fieldset{border:1px solid var(--line-2); border-radius:var(--r-s); padding:12px; display:grid; gap:6px}
+.profform legend{font-weight:800; padding:0 6px}
+.profform label{display:flex; align-items:center; gap:10px; min-height:40px}
+.profform select,.profform input[type=color]{font:inherit; min-height:44px; flex:1; max-width:360px}
+.profform input[type=checkbox]{width:22px; height:22px; flex:0 0 auto}
+.modal input + input{margin-top:10px}

@@ -12,7 +12,8 @@
     const close = ()=>{ bg.remove(); if(!document.querySelector('.modalbg')) document.body.classList.remove('lock'); };
     (buttons||[{label:'OK', cls:'blue'}]).forEach(b=>{
       const bt = LAB.el('button','btn '+(b.cls||''), b.label);
-      bt.onclick = ()=>{ close(); if(b.fn) b.fn(); };
+      // keep: la finestra resta aperta se fn ritorna false (dati non validi)
+      bt.onclick = ()=>{ if(b.keep){ if(b.fn() !== false) close(); return; } close(); if(b.fn) b.fn(); };
       bar.appendChild(bt);
     });
     m.appendChild(bar); m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); bg.appendChild(m); document.body.appendChild(bg);
@@ -56,6 +57,9 @@
     const sb = LAB.el('button','hbtn namebtn'); sb.id='stbtn'; sb.innerHTML = LAB.icon('utente')+'<span></span>'; sb.lastChild.textContent = LAB.student||'INSERISCI IL TUO NOME';
     sb.onclick = ()=>LAB.askName();
     hdr.appendChild(sb);
+    const pb = LAB.el('button','hbtn profbtn','Professore'); pb.id='profbtn';
+    pb.onclick = ()=>LAB.prof.enter();
+    hdr.appendChild(pb);
     const xb = LAB.el('button','hbtn exportbtn',LAB.icon('scarica')+'<span class="full-lab">Esporta</span><span class="short-lab">CSV</span>');
     xb.setAttribute('aria-label','Esporta risultati'); xb.title = 'Esporta risultati (CSV)';
     xb.onclick = ()=>{ if(!LAB.exportResults()) LAB.modal('<h2>NESSUN RISULTATO</h2><p>COMPLETA UNA PROVA O UN QUIZ: I RISULTATI SI SALVANO DA SOLI.</p>'); };
@@ -89,24 +93,37 @@
     LAB.on('mode', ()=>{ const p = $('#pathbox'); if(LAB.state.view==='map' && p) LAB.path.render(p); else later(); });
     LAB.on('restart', ()=>{ if(LAB.state.restartFn) LAB.state.restartFn(); });
     refreshHeader(); renderDpi();
-    // appena terminata una sessione: si chiede subito il nome del prossimo studente
-    try{
-      if(sessionStorage.getItem('lab.ended')){
-        sessionStorage.removeItem('lab.ended');
-        LAB.askName('<h2 class="kg">SESSIONE TERMINATA</h2><p>MONETE, RECORD E RISULTATI SONO SALVATI. '+
-          '<b>CHI INIZIA ADESSO?</b> SCRIVI IL NOME DEL PROSSIMO STUDENTE.</p>');
-      }
-    }catch(e){}
   };
 
-  LAB.askName = function(intro){
-    const bg = LAB.modal((intro||'<h2>CHI SEI?</h2><p>IL NOME SERVE PER SALVARE MONETE, RECORD E RISULTATI DI OGNI STUDENTE. SALVANDO, LA PAGINA SI RICARICA.</p>')+
-      '<input id="stname" maxlength="40" autocomplete="name" autocapitalize="words" enterkeyhint="done" aria-label="Nome studente" placeholder="NOME E COGNOME">',
-      [{label:'SALVA E INIZIA', cls:'green', fn:()=>LAB.setStudent(bg.querySelector('#stname').value)},{label:'ANNULLA'}]);
+  /* required = richiesta d'avvio: niente "Annulla", l'app dietro non è usabile finché non c'è nome e cognome */
+  LAB.askName = function(intro, required){
+    const app = $('#app');
+    const save = ()=>{
+      const inp = bg.querySelector('#stname');
+      if(!LAB.setStudent(inp.value)){
+        bg.querySelector('#sterr').hidden = false; inp.setAttribute('aria-invalid','true'); inp.focus(); return false;
+      }
+      app.inert = false;
+      return true;
+    };
+    const buttons = [{label:'SALVA E INIZIA', cls:'green', keep:true, fn:save}];
+    if(!required) buttons.push({label:'ANNULLA'});
+    const bg = LAB.modal((intro||'<h2>CHI SEI?</h2><p>SCRIVI NOME E COGNOME: SERVONO PER SALVARE MONETE, RECORD E RISULTATI DI OGNI STUDENTE.</p>')+
+      '<input id="stname" maxlength="40" autocomplete="name" autocapitalize="words" enterkeyhint="done" aria-label="Nome e cognome" aria-describedby="sterr" placeholder="NOME E COGNOME">'+
+      '<p id="sterr" class="kr" role="alert" hidden>SERVONO DUE PAROLE: NOME E COGNOME.</p>', buttons);
     const inp = bg.querySelector('#stname'); inp.value = LAB.student;
-    inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); LAB.setStudent(inp.value); } });
+    inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); bg.querySelector('.btns .btn').click(); } });
+    if(required) app.inert = true;
     setTimeout(()=>inp.focus(), 60);
     return bg;
+  };
+
+  /* all'avvio: chiede il nome una sola volta (anche dopo "Termina sessione") */
+  LAB.requireName = function(){
+    let ended = false;
+    try{ ended = !!sessionStorage.getItem('lab.ended'); sessionStorage.removeItem('lab.ended'); }catch(e){}
+    if(LAB.isNamed()) return;
+    LAB.askName(ended ? '<h2 class="kg">SESSIONE TERMINATA</h2><p>MONETE, RECORD E RISULTATI SONO SALVATI. <b>CHI INIZIA ADESSO?</b> SCRIVI NOME E COGNOME.</p>' : '', true);
   };
 
   /* TERMINE SESSIONE: conferma sempre, più esplicita se un'attività è in corso.
@@ -120,7 +137,7 @@
     const hasResults = LAB.store.get('lab.results', []).length>0;
     const finish = exported=>{
       LAB.stopCurrent(); LAB.clearSession();
-      try{ sessionStorage.setItem('lab.ended','1'); sessionStorage.removeItem('lab.entered'); }catch(e){}   // il prossimo trova la porta chiusa
+      try{ sessionStorage.setItem('lab.ended','1'); sessionStorage.removeItem('lab.entered'); sessionStorage.removeItem('lab.named'); }catch(e){}   // il prossimo trova la porta chiusa
       setTimeout(()=>location.reload(), exported?700:0);   // lascia partire il download del CSV
     };
     const buttons = [{label:'ANNULLA'}];
@@ -214,7 +231,6 @@
     const FOTO = {
       smontaggio:[['cassetti-chiavi','Chiavi ordinate nel cassetto: si prende e si rimette a posto.'],['cassetti-cacciaviti','Cacciaviti, bussole e punzoni per smontare senza danni.']],
       lattoneria:[['martelli-tassi','Martelli e tassi veri del laboratorio.'],['armadio-lattoneria','L\'armadio della lattoneria.'],['banco-morse','Banco con morse per lavorare la lamiera.']],
-      levabolli:[['tiro-lamiera','Pistola di tiro: perni saldati e massa battente.'],['martelli-tassi','Martelli leggeri per rifinire i bolli.']],
       carteggiatura:[['levigatrice','Levigatrice rotorbitale del laboratorio.'],['disco-abrasivo','Disco abrasivo: i fori servono all\'aspirazione della polvere.'],['armadio-stucco','Stucco e carte abrasive, ogni cosa al suo posto.']],
       incartamento:[['banco-alto','Banco libero e pulito prima di mascherare.'],['detailing','Prodotti di finitura e detailing.']],
       verniciatura:[['pistola','Pistola a spruzzo: regolazioni di ventaglio, prodotto e aria.'],['armadio-vernici','Fondi, trasparenti, sgrassanti e pistole.']]
@@ -230,6 +246,7 @@
   /* ---- Contenitore postazione con linguetta SCHEDA / ESERCITAZIONE ---- */
   LAB.openStationView = function(id, tab){
     const def = LAB.stations[id], st = LAB.state;
+    if(!LAB.active().includes(id)){ LAB.showMap(); return; }   // fase non assegnata dal professore
     LAB.stopCurrent();
     st.stationId = id; st.view = 'station'; st.exerciseActive = false; st.needed = []; st.lastStation = id; document.body.classList.remove('inex');
     const view = $('#view'); view.innerHTML = '';
